@@ -1,6 +1,6 @@
 {
   "name": "pelada-quebra-controle",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Gerenciador da Pelada do Quebra - Aplicação desktop para controle de futebol entre amigos",
   "main": "main.js",
   "scripts": {
