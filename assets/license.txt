@@ -1,0 +1,9 @@
+Pelada do Quebra - Controle v1.0.0
+Copyright © 2024 Pelada do Quebra
+
+Este software é fornecido "como está", sem garantias de qualquer tipo.
+
+Desenvolvido para gerenciamento de peladas entre amigos.
+Tecnologias: Electron, Node.js, HTML5, CSS3, JavaScript.
+
+Todos os direitos reservados.

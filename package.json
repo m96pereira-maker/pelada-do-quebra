@@ -1,0 +1,64 @@
+{
+  "name": "pelada-quebra-controle",
+  "version": "1.0.0",
+  "description": "Gerenciador da Pelada do Quebra - Aplicação desktop para controle de futebol entre amigos",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder --win --x64",
+    "build:dir": "electron-builder --win --x64 --dir",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "author": "Pelada do Quebra",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.peladaquebra.controle",
+    "productName": "Pelada do Quebra",
+    "copyright": "Copyright © 2024 Pelada do Quebra",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "**/*",
+      "!dist/**/*",
+      "!node_modules/**/*",
+      "!.git/**/*",
+      "!*.md"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/logo-quebra.png",
+      "requestedExecutionLevel": "asInvoker",
+      "forceCodeSigning": false,
+      "sign": null,
+      "signAndEditExecutable": false,
+      "artifactName": "Pelada do Quebra-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Pelada do Quebra-${version}.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "assets/logo-quebra.png",
+        "to": "assets/logo-quebra.png"
+      },
+      {
+        "from": "images",
+        "to": "images",
+        "filter": ["**/*"]
+      }
+    ]
+  }
+}
