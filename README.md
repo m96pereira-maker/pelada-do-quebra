@@ -177,7 +177,7 @@ Projeto privado para uso da **Pelada do Quebra**. Código-fonte não licenciado 
 
 ## 👨‍💻 **Desenvolvimento**
 
-Desenvolvido com ❤️ para organizar a pelada semanal com justiça, transparência e diversão.
+Desenvolvido para organizar a pelada semanal com justiça, transparência e diversão.
 
 **Versão**: 2.0  
 **Última atualização**: Novembro 2026
