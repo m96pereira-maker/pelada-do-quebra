@@ -11,10 +11,11 @@
 const STORAGE_KEY = 'pelada_quebra_data';
 const BACKUP_VERSION = '2.0';
 
-const POSICOES = ['Goleiro', 'Zagueiro', 'Lateral', 'Meia', 'Atacante'];
+const POSICOES = ['Goleiro', 'Zagueiro', 'Cabeça de Área', 'Lateral', 'Meia', 'Atacante'];
 const POSICAO_ICONS = {
     'Goleiro': 'fa-hands',
     'Zagueiro': 'fa-shield-alt',
+    'Cabeça de Área': 'fa-shield-halved',
     'Lateral': 'fa-person-running',
     'Meia': 'fa-running',
     'Atacante': 'fa-crosshairs'
@@ -22,8 +23,9 @@ const POSICAO_ICONS = {
 const POSICAO_COLORS = {
     'Goleiro': 'info',
     'Zagueiro': 'success',
-    'Lateral': 'primary',
-    'Meia': 'warning',
+    'Cabeça de Área': 'primary',
+    'Lateral': 'warning',
+    'Meia': 'secondary',
     'Atacante': 'danger'
 };
 
@@ -50,7 +52,8 @@ const DEFAULT_SCORING = {
 // Configurações padrão dos times
 const DEFAULT_TEAM_CONFIG = {
     timeANome: 'Time A',
-    timeBNome: 'Time B'
+    timeBNome: 'Time B',
+    googleDriveLink: 'https://drive.google.com/drive/folders/1roWt9Kd9-8DJdcAnd_NJ6K7jKa_9eLPO?usp=drive_link'
 };
 
 // ========================================
@@ -196,8 +199,10 @@ function clearUnsavedChanges() {
 function updateTeamConfigInputs() {
     const inputA = document.getElementById('configTimeANome');
     const inputB = document.getElementById('configTimeBNome');
+    const inputDrive = document.getElementById('configGoogleDriveLink');
     if (inputA) inputA.value = appState.teamConfig.timeANome || 'Time A';
     if (inputB) inputB.value = appState.teamConfig.timeBNome || 'Time B';
+    if (inputDrive) inputDrive.value = appState.teamConfig.googleDriveLink || '';
 }
 
 function exportData() {
@@ -207,7 +212,8 @@ function exportData() {
         jogadores: appState.jogadores,
         partidas: appState.partidas,
         partidasSxC: appState.partidasSxC,
-        scoring: appState.scoring
+        scoring: appState.scoring,
+        teamConfig: appState.teamConfig
     };
 
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -259,10 +265,12 @@ function applyImportedData(data) {
     appState.partidas = data.partidas || [];
     appState.partidasSxC = data.partidasSxC || [];
     appState.scoring = { ...DEFAULT_SCORING, ...(data.scoring || {}) };
+    appState.teamConfig = { ...DEFAULT_TEAM_CONFIG, ...(data.teamConfig || {}) };
     markUnsavedChanges();
     saveData();
     renderCurrentTab();
     updateDashboard();
+    updateTeamConfigInputs();
     showToast('Backup importado com sucesso!', 'success');
 }
 
@@ -310,13 +318,15 @@ function updateLastBackupDisplay() {
 function saveTeamConfig() {
     const timeANome = document.getElementById('configTimeANome')?.value.trim() || 'Time A';
     const timeBNome = document.getElementById('configTimeBNome')?.value.trim() || 'Time B';
+    const googleDriveLink = document.getElementById('configGoogleDriveLink')?.value.trim() || '';
 
     appState.teamConfig.timeANome = timeANome;
     appState.teamConfig.timeBNome = timeBNome;
+    appState.teamConfig.googleDriveLink = googleDriveLink;
 
     markUnsavedChanges();
     saveData();
-    showToast('Nomes dos times salvos com sucesso!', 'success');
+    showToast('Configurações salvas com sucesso!', 'success');
 
     // Atualizar a interface se estiver na aba de partidas
     if (appState.currentTab === 'partidas') {
@@ -427,6 +437,7 @@ function initEventListeners() {
     });
     document.getElementById('btnLimparDados')?.addEventListener('click', clearAllData);
     document.getElementById('btnSalvarNomesTimes')?.addEventListener('click', saveTeamConfig);
+    document.getElementById('btnSalvarGoogleDriveLink')?.addEventListener('click', saveTeamConfig);
 
     // Modal Jogador
     document.getElementById('closeModalJogador')?.addEventListener('click', closeJogadorModal);
@@ -482,6 +493,12 @@ function initEventListeners() {
         }
     }, 300));
 
+    // Modal Pós-Salvamento
+    document.getElementById('closeModalPostSave')?.addEventListener('click', closePostSaveModal);
+    document.getElementById('btnClosePostSave')?.addEventListener('click', closePostSaveModal);
+    document.getElementById('modalPostSave')?.querySelector('.modal-overlay')?.addEventListener('click', closePostSaveModal);
+    document.getElementById('btnOpenGoogleDrive')?.addEventListener('click', openGoogleDriveLink);
+
     // Modal Confirm
     document.getElementById('confirmCancel')?.addEventListener('click', closeConfirmModal);
     document.getElementById('confirmOk')?.addEventListener('click', () => {
@@ -502,6 +519,7 @@ function initEventListeners() {
             closeSelecaoJogadoresModal();
             closeNovaTemporadaModal();
             closeExitConfirmModal();
+            closePostSaveModal();
         }
     });
 }
@@ -627,6 +645,7 @@ function applyLoadedSeason(data) {
     hideWelcomeScreen();
     renderCurrentTab();
     updateDashboard();
+    updateTeamConfigInputs();
     showToast('Temporada carregada com sucesso!', 'success');
 }
 
@@ -670,6 +689,7 @@ function createNovaTemporada(e) {
     hideWelcomeScreen();
     renderCurrentTab();
     updateDashboard();
+    updateTeamConfigInputs();
     showToast(`Temporada "${nome}" criada com sucesso!`, 'success');
 }
 
@@ -680,10 +700,10 @@ function createNovaTemporada(e) {
 function handleSidebarSave() {
     saveData();
     clearUnsavedChanges();
-    showToast('Alterações salvas no localStorage e backup baixado!', 'success');
-
     // Trigger download of JSON backup
     exportData();
+    // Show post-save modal
+    showPostSaveModal(false);
 }
 
 function handleSidebarExit() {
@@ -709,7 +729,8 @@ function saveAndExit() {
     saveData();
     exportData();
     closeExitConfirmModal();
-    performExit();
+    // Show post-save modal with exit flag
+    showPostSaveModal(true);
 }
 
 function exitWithoutSave() {
@@ -746,6 +767,62 @@ function performExit() {
     updateSaveButtonState();
 
     showToast('Você saiu do sistema. Dados salvos no localStorage.', 'info');
+}
+
+// ========================================
+// POST-SAVE MODAL FUNCTIONS
+// ========================================
+
+function showPostSaveModal(isExit = false) {
+    const modal = document.getElementById('modalPostSave');
+    const driveSection = document.getElementById('postSaveDriveSection');
+    const driveBtn = document.getElementById('btnOpenGoogleDrive');
+    const driveHint = document.getElementById('postSaveDriveHint');
+    const closeBtn = document.getElementById('btnClosePostSave');
+
+    // Store exit flag on the modal for later use
+    modal.dataset.isExit = isExit;
+
+    // Check if Google Drive link is configured
+    const driveLink = appState.teamConfig.googleDriveLink;
+
+    if (driveLink && driveLink.trim() !== '') {
+        driveBtn.style.display = 'inline-flex';
+        driveHint.style.display = 'none';
+        // Update button click handler to use current link
+        driveBtn.onclick = () => window.open(driveLink, '_blank');
+    } else {
+        driveBtn.style.display = 'none';
+        driveHint.style.display = 'block';
+    }
+
+    // Update close button text based on context
+    if (isExit) {
+        closeBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Fechar e Sair';
+    } else {
+        closeBtn.innerHTML = '<i class="fas fa-check"></i> Fechar / Concluir';
+    }
+
+    modal.classList.add('active');
+}
+
+function closePostSaveModal() {
+    const modal = document.getElementById('modalPostSave');
+    const isExit = modal.dataset.isExit === 'true';
+    modal.classList.remove('active');
+
+    if (isExit) {
+        performExit();
+    }
+}
+
+function openGoogleDriveLink() {
+    const driveLink = appState.teamConfig.googleDriveLink;
+    if (driveLink && driveLink.trim() !== '') {
+        window.open(driveLink, '_blank');
+    } else {
+        showToast('Configure o link do Google Drive nas Configurações primeiro', 'warning');
+    }
 }
 
 // ========================================
@@ -1021,7 +1098,7 @@ function renderTop5Classificacao() {
                             ? `<img src="${j.foto}" alt="${j.nome}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;">`
                             : `<div style="width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #FFD700, #E6C200); display: inline-flex; align-items: center; justify-content: center; font-weight: bold; color: #121212; font-size: 12px;">${j.nome.charAt(0)}</div>`;
                         const posColors = {
-                            'Goleiro': '#3498DB', 'Zagueiro': '#2ECC71', 'Lateral': '#FFD700', 'Meia': '#F39C12', 'Atacante': '#E74C3C'
+                            'Goleiro': '#3498DB', 'Zagueiro': '#2ECC71', 'Cabeça de Área': '#3498DB', 'Lateral': '#FFD700', 'Meia': '#F39C12', 'Atacante': '#E74C3C'
                         };
                         const posColor = posColors[j.posicao] || '#808080';
                         const posIcon = POSICAO_ICONS[j.posicao] || 'fa-user';
@@ -2819,11 +2896,13 @@ function renderPremiacao() {
     // Por posição - Melhor de cada posição (baseado na classificação geral)
     POSICOES.forEach(pos => {
         const melhor = classificacao.find(s => s.jogador.posicao === pos);
+        // Gerar ID do elemento: remover espaços e acentos para "Cabeça de Área"
+        const elementId = pos === 'Cabeça de Área' ? 'awardCabecaDeArea' : `award${pos.charAt(0).toUpperCase() + pos.slice(1)}`;
         if (melhor) {
-            renderAward(`award${pos.charAt(0).toUpperCase() + pos.slice(1)}`, melhor, 'pontos', 'pts');
+            renderAward(elementId, melhor, 'pontos', 'pts');
         } else {
             // Nenhum jogador elegível nessa posição
-            renderAwardEmpty(`award${pos.charAt(0).toUpperCase() + pos.slice(1)}`);
+            renderAwardEmpty(elementId);
         }
     });
 
@@ -3280,6 +3359,7 @@ async function exportPartidasPDF() {
                 const posColors = {
                     'Goleiro': '#3498db',
                     'Zagueiro': '#2ecc71',
+                    'Cabeça de Área': '#3498db',
                     'Lateral': '#ffd700',
                     'Meia': '#f39c12',
                     'Atacante': '#e74c3c',
@@ -3329,6 +3409,7 @@ async function exportPartidasPDF() {
                 const posColors = {
                     'Goleiro': '#3498db',
                     'Zagueiro': '#2ecc71',
+                    'Cabeça de Área': '#3498db',
                     'Lateral': '#ffd700',
                     'Meia': '#f39c12',
                     'Atacante': '#e74c3c',
@@ -3485,6 +3566,7 @@ async function exportClassificacaoPNG() {
                     const posColors = {
                         'Goleiro': '#3498DB',
                         'Zagueiro': '#2ECC71',
+                        'Cabeça de Área': '#3498DB',
                         'Lateral': '#FFD700',
                         'Meia': '#F39C12',
                         'Atacante': '#E74C3C'
@@ -3649,7 +3731,7 @@ async function exportSolteiroCasadoPNG() {
                                         <tr><td colspan="5" style="padding: 16px; text-align: center; color: #666; font-size: 12px;">Nenhum jogador escalado</td></tr>
                                     ` : allSolteiros.map(j => {
                                         const posColors = {
-                                            'Goleiro': '#3498DB', 'Zagueiro': '#2ECC71', 'Lateral': '#FFD700', 'Meia': '#F39C12', 'Atacante': '#E74C3C', 'Convidado': '#808080'
+                                            'Goleiro': '#3498DB', 'Zagueiro': '#2ECC71', 'Cabeça de Área': '#3498DB', 'Lateral': '#FFD700', 'Meia': '#F39C12', 'Atacante': '#E74C3C', 'Convidado': '#808080'
                                         };
                                         const posColor = posColors[j.posicao] || '#808080';
                                         let cartaoHtml = '—';
@@ -3687,7 +3769,7 @@ async function exportSolteiroCasadoPNG() {
                                         <tr><td colspan="5" style="padding: 16px; text-align: center; color: #666; font-size: 12px;">Nenhum jogador escalado</td></tr>
                                     ` : allCasados.map(j => {
                                         const posColors = {
-                                            'Goleiro': '#3498DB', 'Zagueiro': '#2ECC71', 'Lateral': '#FFD700', 'Meia': '#F39C12', 'Atacante': '#E74C3C', 'Convidado': '#808080'
+                                            'Goleiro': '#3498DB', 'Zagueiro': '#2ECC71', 'Cabeça de Área': '#3498DB', 'Lateral': '#FFD700', 'Meia': '#F39C12', 'Atacante': '#E74C3C', 'Convidado': '#808080'
                                         };
                                         const posColor = posColors[j.posicao] || '#808080';
                                         let cartaoHtml = '—';
@@ -3821,11 +3903,11 @@ async function exportPremiacaoPNG() {
     `;
 
     const posColors = {
-        'Goleiro': '#3498DB', 'Zagueiro': '#2ECC71', 'Lateral': '#FFD700', 'Meia': '#F39C12', 'Atacante': '#E74C3C'
+        'Goleiro': '#3498DB', 'Zagueiro': '#2ECC71', 'Cabeça de Área': '#3498DB', 'Lateral': '#FFD700', 'Meia': '#F39C12', 'Atacante': '#E74C3C'
     };
 
     const posIcons = {
-        'Goleiro': 'fa-hands', 'Zagueiro': 'fa-shield-alt', 'Lateral': 'fa-person-running', 'Meia': 'fa-running', 'Atacante': 'fa-crosshairs'
+        'Goleiro': 'fa-hands', 'Zagueiro': 'fa-shield-alt', 'Cabeça de Área': 'fa-shield-halved', 'Lateral': 'fa-person-running', 'Meia': 'fa-running', 'Atacante': 'fa-crosshairs'
     };
 
     function renderAwardCard(title, icon, winner, value, extraClass = '') {
@@ -3973,6 +4055,7 @@ async function exportArtilhariaPNG() {
                     const posColors = {
                         'Goleiro': '#3498DB',
                         'Zagueiro': '#2ECC71',
+                        'Cabeça de Área': '#3498DB',
                         'Lateral': '#FFD700',
                         'Meia': '#F39C12',
                         'Atacante': '#E74C3C'
@@ -3982,6 +4065,7 @@ async function exportArtilhariaPNG() {
                     const posIcons = {
                         'Goleiro': 'fa-hands',
                         'Zagueiro': 'fa-shield-alt',
+                        'Cabeça de Área': 'fa-shield-halved',
                         'Lateral': 'fa-person-running',
                         'Meia': 'fa-running',
                         'Atacante': 'fa-crosshairs'

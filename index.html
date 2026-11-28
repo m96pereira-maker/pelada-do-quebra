@@ -25,6 +25,18 @@
             <!-- Load Existing Season -->
             <div class="welcome-section">
                 <h3><i class="fas fa-folder-open"></i> Carregar Temporada Existente</h3>
+
+                <!-- Google Drive Access Button -->
+                <div class="drive-access-section">
+                    <a href="https://drive.google.com/drive/folders/1roWt9Kd9-8DJdcAnd_NJ6K7jKa_9eLPO?usp=drive_link" target="_blank" class="btn btn-secondary btn-drive-access" id="btnWelcomeDriveAccess">
+                        <i class="fab fa-google-drive"></i>
+                        <span>
+                            <strong>Baixar Arquivo no Google Drive</strong>
+                            <br><small>Baixe o arquivo .json mais recente no Drive e selecione-o abaixo para carregar</small>
+                        </span>
+                    </a>
+                </div>
+
                 <div class="file-upload-area" id="fileUploadArea">
                     <input type="file" id="seasonFileInput" accept=".json" hidden>
                     <div class="upload-placeholder" id="uploadPlaceholder">
@@ -276,6 +288,7 @@
                     <option value="">Todas as posições</option>
                     <option value="Goleiro">Goleiro</option>
                     <option value="Zagueiro">Zagueiro</option>
+                    <option value="Cabeça de Área">Cabeça de Área</option>
                     <option value="Lateral">Lateral</option>
                     <option value="Meia">Meia</option>
                     <option value="Atacante">Atacante</option>
@@ -467,6 +480,15 @@
                     </div>
                 </div>
 
+                <!-- Melhor Cabeça de Área -->
+                <div class="award-card position">
+                    <div class="award-icon"><i class="fas fa-shield-halved"></i></div>
+                    <h3>Melhor Cabeça de Área</h3>
+                    <div class="award-winner" id="awardCabecaDeArea">
+                        <div class="winner-placeholder">Aguardando dados...</div>
+                    </div>
+                </div>
+
                 <!-- Melhor Lateral -->
                 <div class="award-card position">
                     <div class="award-icon"><i class="fas fa-person-running"></i></div>
@@ -551,6 +573,21 @@
                 </div>
 
                 <div class="settings-card">
+                    <h3><i class="fas fa-cloud"></i> Google Drive (Backup na Nuvem)</h3>
+                    <p>Configure o link da sua pasta compartilhada no Google Drive para facilitar o upload dos backups.</p>
+                    <div class="form-group">
+                        <label for="configGoogleDriveLink">Link da Pasta do Google Drive</label>
+                        <input type="url" id="configGoogleDriveLink" placeholder="https://drive.google.com/drive/folders/..." maxlength="500">
+                        <small>Cole aqui o link da pasta compartilhada do Google Drive onde você guarda os backups.</small>
+                    </div>
+                    <div class="settings-actions" style="margin-top: var(--spacing-md);">
+                        <button class="btn btn-primary" id="btnSalvarGoogleDriveLink">
+                            <i class="fas fa-save"></i> Salvar Configurações
+                        </button>
+                    </div>
+                </div>
+
+                <div class="settings-card">
                     <h3><i class="fas fa-database"></i> Backup de Dados</h3>
                     <p>Exporte todos os dados do sistema para um arquivo JSON ou importe um backup anterior.</p>
                     <div class="settings-actions">
@@ -607,6 +644,7 @@
                             <option value="">Selecione</option>
                             <option value="Goleiro">Goleiro</option>
                             <option value="Zagueiro">Zagueiro</option>
+                            <option value="Cabeça de Área">Cabeça de Área</option>
                             <option value="Lateral">Lateral</option>
                             <option value="Meia">Meia</option>
                             <option value="Atacante">Atacante</option>
@@ -861,6 +899,40 @@
                 <button type="button" class="btn btn-secondary" id="cancelSelecao">Cancelar</button>
                 <button type="button" class="btn btn-primary" id="confirmSelecao" disabled>
                     <i class="fas fa-plus"></i> Adicionar Selecionados (<span id="selectionCount">0</span>)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post-Save Success Modal -->
+    <div class="modal" id="modalPostSave">
+        <div class="modal-overlay"></div>
+        <div class="modal-content small">
+            <div class="modal-header success">
+                <h3><i class="fas fa-check-circle"></i> Alterações Salvas!</h3>
+                <button class="modal-close" id="closeModalPostSave"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="post-save-content">
+                    <div class="post-save-icon">
+                        <i class="fas fa-save"></i>
+                    </div>
+                    <h4>Alterações salvas com sucesso no dispositivo!</h4>
+                    <p class="post-save-message">O arquivo <strong>.json</strong> da temporada foi baixado para a sua pasta de downloads.</p>
+                    <div class="post-save-drive-section" id="postSaveDriveSection">
+                        <p>Se estiver a utilizar o Google Drive, clique no botão abaixo para abrir a sua pasta compartilhada e fazer o upload do arquivo baixado:</p>
+                        <button class="btn btn-primary btn-lg" id="btnOpenGoogleDrive">
+                            <i class="fab fa-google-drive"></i> Abrir Pasta no Google Drive
+                        </button>
+                        <p class="post-save-drive-hint" id="postSaveDriveHint" style="display: none;">
+                            <i class="fas fa-info-circle"></i> Nenhum link do Google Drive configurado. <a href="#" onclick="switchTab('configuracoes'); closePostSaveModal(); return false;">Configure nas Configurações</a> para ativar este botão.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-primary btn-lg" id="btnClosePostSave">
+                    <i class="fas fa-check"></i> Fechar / Concluir
                 </button>
             </div>
         </div>
