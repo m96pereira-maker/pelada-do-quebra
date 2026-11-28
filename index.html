@@ -1,629 +1,874 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pelada do Quebra - Controle</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pelada do Quebra - Gestão de Futebol</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="icon" type="image/png" href="logo-quebra.png">
+    <!-- External Libraries for Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body>
-  <!-- Sidebar Navigation -->
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <div class="logo">
-        <img src="assets/logo-quebra.png" alt="Pelada do Quebra" class="logo-img" width="32" height="32">
-        <span class="logo-text">Pelada do Quebra</span>
-      </div>
+    <!-- Welcome/Start Screen Overlay -->
+    <div class="welcome-overlay hidden" id="welcomeOverlay">
+        <div class="welcome-container">
+            <div class="welcome-header">
+                <img src="logo-quebra.png" alt="Pelada do Quebra" class="welcome-logo">
+                <h1>Pelada do Quebra</h1>
+                <p class="welcome-subtitle">Sistema de Gestão de Futebol Amador</p>
+            </div>
+
+            <!-- Load Existing Season -->
+            <div class="welcome-section">
+                <h3><i class="fas fa-folder-open"></i> Carregar Temporada Existente</h3>
+                <div class="file-upload-area" id="fileUploadArea">
+                    <input type="file" id="seasonFileInput" accept=".json" hidden>
+                    <div class="upload-placeholder" id="uploadPlaceholder">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>Clique ou arraste um arquivo <strong>.json</strong> de backup</p>
+                        <span class="upload-hint">Arquivo de temporada exportado pelo sistema</span>
+                    </div>
+                    <div class="file-preview" id="filePreview" style="display: none;">
+                        <div class="preview-card">
+                            <div class="preview-icon"><i class="fas fa-file-alt"></i></div>
+                            <div class="preview-info">
+                                <h4 id="previewFileName">--</h4>
+                                <div class="preview-meta">
+                                    <span id="previewSeason">Temporada: --</span>
+                                    <span id="previewYear">Ano: --</span>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary" id="btnLoadSeason">
+                                <i class="fas fa-play"></i> Carregar Temporada
+                            </button>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" id="btnChangeFile">
+                            <i class="fas fa-times"></i> Trocar Arquivo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Create New Season -->
+            <div class="welcome-section">
+                <h3><i class="fas fa-plus-circle"></i> Criar Nova Temporada</h3>
+                <button class="btn btn-success btn-lg" id="btnCreateNewSeason">
+                    <i class="fas fa-plus"></i> Nova Temporada
+                </button>
+            </div>
+
+            <div class="welcome-footer">
+                <small>v2.0 - Dados salvos localmente no navegador</small>
+            </div>
+        </div>
     </div>
-    <nav class="sidebar-nav">
-      <button class="nav-btn active" data-tab="dashboard">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7"/>
-          <rect x="14" y="3" width="7" height="7"/>
-          <rect x="3" y="14" width="7" height="7"/>
-          <rect x="14" y="14" width="7" height="7"/>
-        </svg>
-        <span>Dashboard</span>
-      </button>
-      <button class="nav-btn" data-tab="players">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-          <circle cx="9" cy="7" r="4"/>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-        </svg>
-        <span>Jogadores</span>
-      </button>
-      <button class="nav-btn" data-tab="matches">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 12V7H5"/>
-          <path d="M21 7l-5 5"/>
-          <path d="M21 17l-5-5"/>
-          <path d="M3 7v10"/>
-          <path d="M3 17l5-5"/>
-          <path d="M3 7l5 5"/>
-        </svg>
-        <span>Partidas</span>
-      </button>
-      <button class="nav-btn" data-tab="ranking">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="18" y1="20" x2="18" y2="10"/>
-          <line x1="12" y1="20" x2="12" y2="4"/>
-          <line x1="6" y1="20" x2="6" y2="14"/>
-        </svg>
-        <span>Classificação</span>
-      </button>
-      <button class="nav-btn" data-tab="awards">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-        </svg>
-        <span>Premiação</span>
-      </button>
-    </nav>
-    <div class="sidebar-footer">
-      <button class="nav-btn settings-btn" data-tab="settings">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-        <span>Configurações</span>
-      </button>
+
+    <!-- Create New Season Modal -->
+    <div class="modal" id="modalNovaTemporada">
+        <div class="modal-overlay"></div>
+        <div class="modal-content small">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus-circle"></i> Nova Temporada</h3>
+                <button class="modal-close" id="closeModalNovaTemporada"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="formNovaTemporada">
+                <div class="form-group">
+                    <label for="novaTemporadaNome">Nome da Temporada *</label>
+                    <input type="text" id="novaTemporadaNome" required maxlength="100" placeholder="Ex: Campeonato 2024">
+                </div>
+                <div class="form-group">
+                    <label for="novaTemporadaAno">Ano *</label>
+                    <input type="number" id="novaTemporadaAno" required min="2020" max="2030" placeholder="Ex: 2024">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelNovaTemporada">Cancelar</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check"></i> Criar Temporada
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
-  </aside>
 
-  <!-- Main Content -->
-  <main class="main-content" id="mainContent">
-    <!-- Top Bar -->
-    <header class="top-bar">
-      <button class="menu-toggle" id="menuToggle">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="3" y1="12" x2="21" y2="12"/>
-          <line x1="3" y1="6" x2="21" y2="6"/>
-          <line x1="3" y1="18" x2="21" y2="18"/>
-        </svg>
-      </button>
-      <h1 class="page-title" id="pageTitle">Dashboard</h1>
-      <div class="top-bar-actions">
-        <button class="btn btn-secondary" id="exportBtn" title="Exportar Dados">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="7 10 12 15 17 10"/>
-            <line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-        </button>
-        <button class="btn btn-secondary" id="importBtn" title="Importar Dados">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-        </button>
-        <input type="file" id="importFile" accept=".json" hidden>
-      </div>
-    </header>
-
-    <!-- Tab Content -->
-    <section class="tab-content active" id="dashboardTab">
-      <!-- Dashboard Content -->
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon primary">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-              <circle cx="9" cy="7" r="4"/>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-          </div>
-          <div class="stat-info">
-            <span class="stat-value" id="statPlayers">0</span>
-            <span class="stat-label">Jogadores Cadastrados</span>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon secondary">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 12V7H5"/>
-              <path d="M21 7l-5 5"/>
-              <path d="M21 17l-5-5"/>
-              <path d="M3 7v10"/>
-              <path d="M3 17l5-5"/>
-              <path d="M3 7l5 5"/>
-            </svg>
-          </div>
-          <div class="stat-info">
-            <span class="stat-value" id="statMatches">0</span>
-            <span class="stat-label">Partidas Realizadas</span>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon success">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 6L12 16L8 12"/>
-            </svg>
-          </div>
-          <div class="stat-info">
-            <span class="stat-value" id="statGoals">0</span>
-            <span class="stat-label">Total de Gols</span>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon warning">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="2" y="7" width="20" height="14" rx="2"/>
-              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
-            </svg>
-          </div>
-          <div class="stat-info">
-            <span class="stat-value" id="statCards">0</span>
-            <span class="stat-label">Cartões (Azul/Vermelho)</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="dashboard-grid">
-        <div class="card">
-          <div class="card-header">
-            <h2>Últimas Partidas</h2>
-            <button class="btn btn-primary btn-sm" id="newMatchFromDashboard">Nova Partida</button>
-          </div>
-          <div class="card-body" id="recentMatchesList">
-            <div class="empty-state">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M21 12V7H5"/>
-                <path d="M21 7l-5 5"/>
-                <path d="M21 17l-5-5"/>
-                <path d="M3 7v10"/>
-                <path d="M3 17l5-5"/>
-                <path d="M3 7l5 5"/>
-              </svg>
-              <p>Nenhuma partida registrada</p>
-              <button class="btn btn-primary" id="firstMatchBtn">Criar Primeira Partida</button>
+    <!-- Exit Confirmation Modal -->
+    <div class="modal" id="modalSairConfirm">
+        <div class="modal-overlay"></div>
+        <div class="modal-content small">
+            <div class="modal-header warning">
+                <h3><i class="fas fa-sign-out-alt"></i> Sair do Sistema</h3>
             </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Top Artilheiros</h2>
-          </div>
-          <div class="card-body" id="topScorersList">
-            <div class="empty-state">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <circle cx="12" cy="12" r="10"/>
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-              </svg>
-              <p>Nenhum gol registrado</p>
+            <div class="modal-body">
+                <p>Deseja salvar as alterações antes de sair?</p>
+                <div class="exit-options">
+                    <button class="btn btn-primary" id="btnSaveAndExit">
+                        <i class="fas fa-save"></i> Sim, Salvar e Sair
+                    </button>
+                    <button class="btn btn-warning" id="btnExitWithoutSave">
+                        <i class="fas fa-times"></i> Não, Sair sem Salvar
+                    </button>
+                    <button class="btn btn-secondary" id="btnCancelExit">
+                        <i class="fas fa-arrow-left"></i> Cancelar
+                    </button>
+                </div>
             </div>
-          </div>
         </div>
-      </div>
-    </section>
-
-    <!-- Players Tab -->
-    <section class="tab-content" id="playersTab">
-      <div class="tab-header">
-        <h2>Cadastro de Jogadores</h2>
-        <button class="btn btn-primary" id="addPlayerBtn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          Novo Jogador
-        </button>
-      </div>
-      <div class="card">
-        <div class="card-body">
-          <div class="table-container">
-            <table id="playersTable">
-              <thead>
-                <tr>
-                  <th>Nome</th>
-                  <th>Apelido</th>
-                  <th>Posição</th>
-                  <th>Partidas</th>
-                  <th>Gols</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Matches Tab -->
-    <section class="tab-content" id="matchesTab">
-      <div class="tab-header">
-        <h2>Gestão de Partidas</h2>
-        <button class="btn btn-primary" id="newMatchBtn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          Nova Partida
-        </button>
-      </div>
-      <div class="card">
-        <div class="card-body">
-          <div class="matches-filter">
-            <input type="date" id="matchDateFilter" class="form-input">
-            <button class="btn btn-secondary" id="clearMatchFilter">Limpar</button>
-          </div>
-          <div class="table-container">
-            <table id="matchesTable">
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Time A</th>
-                  <th>Placar</th>
-                  <th>Time B</th>
-                  <th>Gols</th>
-                  <th>Cartões</th>
-                  <th>Atrasos</th>
-                  <th>Convidados</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Ranking Tab -->
-    <section class="tab-content" id="rankingTab">
-      <div class="tab-header">
-        <h2>Classificação Geral</h2>
-      </div>
-      <div class="card">
-        <div class="card-body">
-          <div class="table-container">
-            <table id="rankingTable">
-              <thead>
-                <tr>
-                  <th>Pos</th>
-                  <th>Jogador</th>
-                  <th>PTS</th>
-                  <th>JG</th>
-                  <th>VIT</th>
-                  <th>EMP</th>
-                  <th>DER</th>
-                  <th>GP</th>
-                  <th>GC</th>
-                  <th>SG</th>
-                  <th>GOLS</th>
-                  <th>ASSIST</th>
-                  <th>APR.%</th>
-                  <th>PART.</th>
-                  <th>🟦 AZUL</th>
-                  <th>🟥 VERM</th>
-                  <th>ATRASO</th>
-                  <th>CONV.</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Awards Tab -->
-    <section class="tab-content" id="awardsTab">
-      <div class="tab-header">
-        <h2>Premiação de Fim de Ano</h2>
-      </div>
-      <div class="awards-grid">
-        <div class="award-card champion" id="awardChampion">
-          <div class="award-icon">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-            </svg>
-          </div>
-          <div class="award-title">🏆 Campeão Geral</div>
-          <div class="award-winner" id="championName">—</div>
-          <div class="award-stats" id="championStats">—</div>
-        </div>
-        <div class="award-card top-scorer" id="awardTopScorer">
-          <div class="award-icon">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="12" cy="12" r="10"/>
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-            </svg>
-          </div>
-          <div class="award-title">⚽ Artilheiro</div>
-          <div class="award-winner" id="topScorerName">—</div>
-          <div class="award-stats" id="topScorerStats">—</div>
-        </div>
-        <div class="award-card best-gk" id="awardBestGK">
-          <div class="award-icon">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-          </div>
-          <div class="award-title">🥅 Melhor Goleiro</div>
-          <div class="award-winner" id="bestGKName">—</div>
-          <div class="award-stats" id="bestGKStats">—</div>
-        </div>
-        <div class="award-card best-def" id="awardBestDef">
-          <div class="award-icon">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-          </div>
-          <div class="award-title">🛡️ Melhor Zagueiro</div>
-          <div class="award-winner" id="bestDefName">—</div>
-          <div class="award-stats" id="bestDefStats">—</div>
-        </div>
-        <div class="award-card best-mid" id="awardBestMid">
-          <div class="award-icon">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-          </div>
-          <div class="award-title">🎯 Melhor Meia</div>
-          <div class="award-winner" id="bestMidName">—</div>
-          <div class="award-stats" id="bestMidStats">—</div>
-        </div>
-        <div class="award-card best-fwd" id="awardBestFwd">
-          <div class="award-icon">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-          </div>
-          <div class="award-title">🚀 Melhor Atacante</div>
-          <div class="award-winner" id="bestFwdName">—</div>
-          <div class="award-stats" id="bestFwdStats">—</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Settings Tab -->
-    <section class="tab-content" id="settingsTab">
-      <div class="tab-header">
-        <h2>Configurações</h2>
-      </div>
-      <div class="settings-grid">
-        <div class="card">
-          <div class="card-header"><h3>Informações do Grupo</h3></div>
-          <div class="card-body">
-            <div class="form-group">
-              <label for="settingTeamName">Nome do Grupo</label>
-              <input type="text" id="settingTeamName" class="form-input" placeholder="Pelada do Quebra">
-            </div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header"><h3>Critérios de Pontuação</h3></div>
-          <div class="card-body">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="pointsWin">Vitória</label>
-                <input type="number" id="pointsWin" class="form-input" value="3">
-              </div>
-              <div class="form-group">
-                <label for="pointsDraw">Empate</label>
-                <input type="number" id="pointsDraw" class="form-input" value="1">
-              </div>
-              <div class="form-group">
-                <label for="pointsLoss">Derrota</label>
-                <input type="number" id="pointsLoss" class="form-input" value="0">
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label for="pointsParticipation">Participação (Presença)</label>
-                <input type="number" id="pointsParticipation" class="form-input" value="1">
-              </div>
-              <div class="form-group">
-                <label for="pointsGuest">Convidado Trazido</label>
-                <input type="number" id="pointsGuest" class="form-input" value="1">
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label for="pointsBlueCard">Cartão Azul</label>
-                <input type="number" id="pointsBlueCard" class="form-input" value="-5">
-              </div>
-              <div class="form-group">
-                <label for="pointsRedCard">Cartão Vermelho</label>
-                <input type="number" id="pointsRedCard" class="form-input" value="-10">
-              </div>
-            </div>
-            <p class="settings-info" style="margin-top: 12px; font-size: 0.8rem; color: var(--text-muted);">
-              <strong>Regras:</strong> Amarelo não pontua. Atraso perde pontos do jogo (vitória/empate) mas mantém +1 participação.
-            </p>
-            <button class="btn btn-primary" id="saveSettingsBtn" style="margin-top: 16px;">Salvar Configurações</button>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-header"><h3>Dados</h3></div>
-          <div class="card-body">
-            <p class="settings-info">Os dados são salvos automaticamente em:<br><code id="dataPath"></code></p>
-            <div class="form-row">
-              <button class="btn btn-secondary" id="backupBtn">Fazer Backup</button>
-              <button class="btn btn-danger" id="clearDataBtn">Limpar Todos os Dados</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Modals -->
-  <!-- Player Modal -->
-  <div class="modal-overlay" id="playerModal">
-    <div class="modal">
-      <div class="modal-header">
-        <h3 id="playerModalTitle">Novo Jogador</h3>
-        <button class="modal-close" id="closePlayerModal">&times;</button>
-      </div>
-      <form id="playerForm">
-        <input type="hidden" id="playerId">
-        <div class="form-group">
-          <label for="playerName">Nome Completo *</label>
-          <input type="text" id="playerName" class="form-input" required placeholder="João da Silva">
-        </div>
-        <div class="form-group">
-          <label for="playerNickname">Apelido *</label>
-          <input type="text" id="playerNickname" class="form-input" required placeholder="Joãozinho">
-        </div>
-        <div class="form-group">
-          <label for="playerPosition">Posição Principal *</label>
-          <select id="playerPosition" class="form-select" required>
-            <option value="">Selecione</option>
-            <option value="Goleiro">🥅 Goleiro</option>
-            <option value="Zagueiro">🛡️ Zagueiro</option>
-            <option value="Meia">🎯 Meia</option>
-            <option value="Atacante">🚀 Atacante</option>
-          </select>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" id="cancelPlayerBtn">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Salvar</button>
-        </div>
-      </form>
     </div>
-  </div>
 
-  <!-- Match Modal - Nova Súmula Unificada -->
-  <div class="modal-overlay" id="matchModal">
-    <div class="modal modal-fullscreen">
-      <div class="modal-header match-sheet-header">
-        <div class="match-header-left">
-          <h3 id="matchModalTitle">Nova Partida</h3>
-          <span class="match-sheet-badge">SÚMULA</span>
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <img src="logo-quebra.png" alt="Pelada do Quebra" class="logo">
+            <h1>Pelada do Quebra</h1>
         </div>
-        <button class="modal-close" id="closeMatchModal" title="Fechar">&times;</button>
-      </div>
-      <form id="matchForm">
-        <input type="hidden" id="matchId">
-
-        <!-- Cabeçalho da Partida -->
-        <div class="match-sheet-header-row">
-          <div class="form-group match-date-group">
-            <label for="matchDate">Data *</label>
-            <input type="date" id="matchDate" class="form-input" required>
-          </div>
-
-          <div class="match-score-center">
-            <div class="team-name-input">
-              <input type="text" id="teamAName" class="form-input team-name-field" value="Time A" placeholder="Nome do Time A">
-            </div>
-            <div class="match-score-display" id="matchScoreDisplay">
-              <span id="scoreA" class="score-value">0</span>
-              <span class="score-separator">×</span>
-              <span id="scoreB" class="score-value">0</span>
-            </div>
-            <div class="team-name-input">
-              <input type="text" id="teamBName" class="form-input team-name-field" value="Time B" placeholder="Nome do Time B">
-            </div>
-          </div>
-
-          <div class="match-sheet-actions-top">
-            <button type="button" class="btn btn-secondary btn-sm" id="cancelMatchBtn">Cancelar</button>
-            <button type="submit" class="btn btn-primary btn-lg" id="saveMatchBtn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                <polyline points="17 21 17 13 7 13 7 21"/>
-                <polyline points="7 3 7 8 15 8"/>
-              </svg>
-              Salvar Partida
+        <nav class="sidebar-nav">
+            <button class="nav-btn active" data-tab="dashboard">
+                <i class="fas fa-home"></i>
+                <span>Dashboard</span>
             </button>
-          </div>
+            <button class="nav-btn" data-tab="jogadores">
+                <i class="fas fa-users"></i>
+                <span>Jogadores</span>
+            </button>
+            <button class="nav-btn" data-tab="partidas">
+                <i class="fas fa-futbol"></i>
+                <span>Partidas</span>
+            </button>
+            <button class="nav-btn" data-tab="solteiroxcasado">
+                <i class="fas fa-users-cog"></i>
+                <span>Solteiro x Casado</span>
+            </button>
+            <button class="nav-btn" data-tab="classificacao">
+                <i class="fas fa-trophy"></i>
+                <span>Classificação</span>
+            </button>
+            <button class="nav-btn" data-tab="artilharia">
+                <i class="fas fa-bullseye"></i>
+                <span>Artilharia</span>
+            </button>
+            <button class="nav-btn" data-tab="premiacao">
+                <i class="fas fa-medal"></i>
+                <span>Premiação</span>
+            </button>
+            <button class="nav-btn" data-tab="configuracoes">
+                <i class="fas fa-cog"></i>
+                <span>Configurações</span>
+            </button>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-actions">
+                <button class="btn btn-primary btn-save-sidebar" id="btnSaveSidebar" title="Salvar alterações no localStorage e baixar JSON">
+                    <i class="fas fa-save"></i>
+                    <span>Salvar Alterações</span>
+                    <div class="save-pulse"></div>
+                </button>
+                <button class="btn btn-danger btn-exit-sidebar" id="btnExitSidebar" title="Sair e voltar à tela inicial">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Sair</span>
+                </button>
+            </div>
+            <div class="version">v2.0</div>
         </div>
+    </aside>
 
-        <!-- Duas Colunas: Time A vs Time B -->
-        <div class="match-sheet-grid">
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Abrir menu">
+        <i class="fas fa-bars"></i>
+    </button>
 
-          <!-- TIME A -->
-          <div class="team-column" id="teamAColumn">
-            <div class="team-column-header">
-              <h4 class="team-title">Time A</h4>
-              <div class="team-player-selector">
-                <select id="teamASelect" class="form-select">
-                  <option value="">+ Adicionar jogador ao Time A</option>
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+        <!-- Dashboard Tab -->
+        <section class="tab-content active" id="tab-dashboard">
+            <header class="page-header">
+                <h2>Dashboard</h2>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="btnNovaPartida">
+                        <i class="fas fa-plus"></i> Nova Partida
+                    </button>
+                </div>
+            </header>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statTotalJogadores">0</span>
+                        <span class="stat-label">Jogadores Cadastrados</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-bullseye"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statArtilheiro">--</span>
+                        <span class="stat-label">Artilheiro Atual</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-crown"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statLider">--</span>
+                        <span class="stat-label">Líder Classificação</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-futbol"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="statTotalPartidas">0</span>
+                        <span class="stat-label">Total de Partidas</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Última Partida -->
+            <div class="content-section">
+                <h3><i class="fas fa-futbol"></i> Última Partida</h3>
+                <div id="ultimaPartida">
+                    <div class="empty-state" style="padding: var(--spacing-xl);">
+                        <i class="fas fa-futbol"></i>
+                        <p>Nenhuma partida realizada</p>
+                        <button class="btn btn-primary" onclick="switchTab('partidas', true)">Criar Partida</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top 5 Artilharia e Classificação -->
+            <div class="dashboard-tables-grid">
+                <div class="content-section">
+                    <h3><i class="fas fa-crosshairs"></i> Top 5 Artilharia</h3>
+                    <div id="top5Artilharia">
+                        <div class="empty-state" style="padding: var(--spacing-lg);">
+                            <i class="fas fa-crosshairs"></i>
+                            <p>Nenhum gol marcado ainda</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="content-section">
+                    <h3><i class="fas fa-trophy"></i> Top 5 Classificação</h3>
+                    <div id="top5Classificacao">
+                        <div class="empty-state" style="padding: var(--spacing-lg);">
+                            <i class="fas fa-trophy"></i>
+                            <p>Nenhum dado na classificação</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Jogadores Tab -->
+        <section class="tab-content" id="tab-jogadores">
+            <header class="page-header">
+                <h2>Jogadores</h2>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="btnNovoJogador">
+                        <i class="fas fa-user-plus"></i> Novo Jogador
+                    </button>
+                </div>
+            </header>
+
+            <div class="search-filter">
+                <input type="text" id="searchJogadores" placeholder="Buscar por nome ou posição...">
+                <select id="filterPosicao">
+                    <option value="">Todas as posições</option>
+                    <option value="Goleiro">Goleiro</option>
+                    <option value="Zagueiro">Zagueiro</option>
+                    <option value="Lateral">Lateral</option>
+                    <option value="Meia">Meia</option>
+                    <option value="Atacante">Atacante</option>
                 </select>
-              </div>
             </div>
 
-            <div class="team-players-list" id="teamAPlayersList">
-              <!-- Jogadores do Time A serão renderizados aqui -->
+            <div class="players-grid" id="playersGrid">
+                <div class="empty-state">
+                    <i class="fas fa-users"></i>
+                    <p>Nenhum jogador cadastrado</p>
+                    <button class="btn btn-primary" id="btnPrimeiroJogador">Cadastrar Primeiro Jogador</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Partidas Tab -->
+        <section class="tab-content" id="tab-partidas">
+            <header class="page-header">
+                <h2>Partidas</h2>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" id="btnExportarPartidasPDF">
+                        <i class="fas fa-file-pdf"></i> Exportar PDF
+                    </button>
+                    <button class="btn btn-primary" id="btnCriarPartida">
+                        <i class="fas fa-plus"></i> Nova Partida
+                    </button>
+                </div>
+            </header>
+
+            <div class="matches-container" id="matchesContainer">
+                <div class="empty-state">
+                    <i class="fas fa-calendar-alt"></i>
+                    <p>Nenhuma partida cadastrada</p>
+                    <button class="btn btn-primary" id="btnPrimeiraPartida">Criar Primeira Partida</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Solteiro x Casado Tab -->
+        <section class="tab-content" id="tab-solteiroxcasado">
+            <header class="page-header">
+                <h2>Solteiro x Casado</h2>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" id="btnExportarSolteiroCasadoPNG">
+                        <i class="fas fa-image"></i> Exportar Imagem (PNG)
+                    </button>
+                    <button class="btn btn-primary" id="btnCriarPartidaSxC">
+                        <i class="fas fa-plus"></i> Nova Partida SxC
+                    </button>
+                </div>
+            </header>
+
+            <div class="matches-container" id="matchesContainerSxC">
+                <div class="empty-state">
+                    <i class="fas fa-users-cog"></i>
+                    <p>Nenhuma partida Solteiro x Casado cadastrada</p>
+                    <button class="btn btn-primary" id="btnPrimeiraPartidaSxC">Criar Primeira Partida SxC</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Classificação Tab -->
+        <section class="tab-content" id="tab-classificacao">
+            <header class="page-header">
+                <h2>Classificação Geral</h2>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" id="btnExportarClassificacaoPNG">
+                        <i class="fas fa-image"></i> Exportar Imagem (PNG)
+                    </button>
+                    <button class="btn btn-secondary" id="btnAtualizarClassificacao">
+                        <i class="fas fa-sync-alt"></i> Atualizar
+                    </button>
+                </div>
+            </header>
+
+            <div class="table-responsive">
+                <table class="ranking-table" id="rankingTable">
+                    <thead>
+                        <tr>
+                            <th>Posição</th>
+                            <th>Jogador</th>
+                            <th>Pontos</th>
+                            <th>Vitórias</th>
+                            <th>Empates</th>
+                            <th>Derrotas</th>
+                            <th>Nº Jogos</th>
+                            <th>Gols</th>
+                            <th>Aprov %</th>
+                            <th>Participação</th>
+                            <th>C. Azul</th>
+                            <th>C. Vermelho</th>
+                            <th>Atraso</th>
+                            <th>Convidados</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingBody">
+                        <tr class="empty-row">
+                            <td colspan="13">Nenhum dado para exibir. Cadastre jogadores e finalize partidas.</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
 
-            <div class="team-column-footer">
-              <div class="team-stats-preview" id="teamAStats">
-                <span>Gols: <strong id="teamAGoalsTotal">0</strong></span>
-                <span>Jogadores: <strong id="teamACount">0</strong></span>
-              </div>
+            <!-- Critérios de Pontuação -->
+            <div class="content-section scoring-criteria">
+                <h3><i class="fas fa-calculator"></i> Critérios de Pontuação (Personalizáveis)</h3>
+                <div class="criteria-grid" id="criteriaGrid">
+                    <!-- Populated by JS -->
+                </div>
             </div>
-          </div>
+        </section>
 
-          <!-- Divisor Central -->
-          <div class="match-divider">
-            <div class="divider-line"></div>
-            <div class="divider-label">VS</div>
-          </div>
+        <!-- Artilharia Tab -->
+        <section class="tab-content" id="tab-artilharia">
+            <header class="page-header">
+                <h2>Artilharia</h2>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" id="btnExportarArtilhariaPNG">
+                        <i class="fas fa-image"></i> Exportar Imagem (PNG)
+                    </button>
+                </div>
+            </header>
 
-          <!-- TIME B -->
-          <div class="team-column" id="teamBColumn">
-            <div class="team-column-header">
-              <h4 class="team-title">Time B</h4>
-              <div class="team-player-selector">
-                <select id="teamBSelect" class="form-select">
-                  <option value="">+ Adicionar jogador ao Time B</option>
-                </select>
-              </div>
+            <div class="table-responsive">
+                <table class="ranking-table" id="artilhariaTable">
+                    <thead>
+                        <tr>
+                            <th>Posição</th>
+                            <th>Jogador</th>
+                            <th>Posição em Campo</th>
+                            <th>Jogos</th>
+                            <th>Total Gols</th>
+                        </tr>
+                    </thead>
+                    <tbody id="artilhariaBody">
+                        <tr class="empty-row">
+                            <td colspan="5">Nenhum gol registrado. Finalize partidas para ver a artilharia.</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
+        </section>
 
-            <div class="team-players-list" id="teamBPlayersList">
-              <!-- Jogadores do Time B serão renderizados aqui -->
+        <!-- Premiação Tab -->
+        <section class="tab-content" id="tab-premiacao">
+            <header class="page-header">
+                <h2>Premiação - Destaques da Temporada</h2>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" id="btnExportarPremiacaoPNG">
+                        <i class="fas fa-image"></i> Exportar Imagem (PNG)
+                    </button>
+                </div>
+            </header>
+
+            <div class="awards-grid">
+                <!-- Campeão Geral -->
+                <div class="award-card champion">
+                    <div class="award-icon"><i class="fas fa-crown"></i></div>
+                    <h3>Campeão Geral</h3>
+                    <div class="award-winner" id="awardCampeao">
+                        <div class="winner-placeholder">Aguardando classificação...</div>
+                    </div>
+                </div>
+
+                <!-- Artilheiro -->
+                <div class="award-card top-scorer">
+                    <div class="award-icon"><i class="fas fa-bullseye"></i></div>
+                    <h3>Artilheiro</h3>
+                    <div class="award-winner" id="awardArtilheiro">
+                        <div class="winner-placeholder">Aguardando gols...</div>
+                    </div>
+                </div>
+
+                <!-- Melhor Goleiro -->
+                <div class="award-card position">
+                    <div class="award-icon"><i class="fas fa-hands"></i></div>
+                    <h3>Melhor Goleiro</h3>
+                    <div class="award-winner" id="awardGoleiro">
+                        <div class="winner-placeholder">Aguardando dados...</div>
+                    </div>
+                </div>
+
+                <!-- Melhor Zagueiro -->
+                <div class="award-card position">
+                    <div class="award-icon"><i class="fas fa-shield-alt"></i></div>
+                    <h3>Melhor Zagueiro</h3>
+                    <div class="award-winner" id="awardZagueiro">
+                        <div class="winner-placeholder">Aguardando dados...</div>
+                    </div>
+                </div>
+
+                <!-- Melhor Lateral -->
+                <div class="award-card position">
+                    <div class="award-icon"><i class="fas fa-person-running"></i></div>
+                    <h3>Melhor Lateral</h3>
+                    <div class="award-winner" id="awardLateral">
+                        <div class="winner-placeholder">Aguardando dados...</div>
+                    </div>
+                </div>
+
+                <!-- Melhor Meia -->
+                <div class="award-card position">
+                    <div class="award-icon"><i class="fas fa-running"></i></div>
+                    <h3>Melhor Meia</h3>
+                    <div class="award-winner" id="awardMeia">
+                        <div class="winner-placeholder">Aguardando dados...</div>
+                    </div>
+                </div>
+
+                <!-- Melhor Atacante -->
+                <div class="award-card position">
+                    <div class="award-icon"><i class="fas fa-crosshairs"></i></div>
+                    <h3>Melhor Atacante</h3>
+                    <div class="award-winner" id="awardAtacante">
+                        <div class="winner-placeholder">Aguardando dados...</div>
+                    </div>
+                </div>
+
+                <!-- Fair Play -->
+                <div class="award-card fair-play">
+                    <div class="award-icon"><i class="fas fa-handshake"></i></div>
+                    <h3>Fair Play</h3>
+                    <div class="award-winner" id="awardFairPlay">
+                        <div class="winner-placeholder">Menos cartões...</div>
+                    </div>
+                </div>
+
+                <!-- Mais Presenças -->
+                <div class="award-card attendance">
+                    <div class="award-icon"><i class="fas fa-check-circle"></i></div>
+                    <h3>Mais Presenças</h3>
+                    <div class="award-winner" id="awardPresencas">
+                        <div class="winner-placeholder">Aguardando dados...</div>
+                    </div>
+                </div>
+
+                <!-- Melhor do Solteiro x Casado -->
+                <div class="award-card best-sxc">
+                    <div class="award-icon"><i class="fas fa-star"></i></div>
+                    <h3>Melhor do SxC</h3>
+                    <div class="award-winner" id="awardMelhorSxC">
+                        <div class="winner-placeholder">Aguardando partidas SxC...</div>
+                    </div>
+                </div>
             </div>
+        </section>
 
-            <div class="team-column-footer">
-              <div class="team-stats-preview" id="teamBStats">
-                <span>Gols: <strong id="teamBGoalsTotal">0</strong></span>
-                <span>Jogadores: <strong id="teamBCount">0</strong></span>
-              </div>
+        <!-- Configurações Tab -->
+        <section class="tab-content" id="tab-configuracoes">
+            <header class="page-header">
+                <h2>Configurações</h2>
+            </header>
+
+            <div class="settings-grid">
+                <div class="settings-card">
+                    <h3><i class="fas fa-users"></i> Nomes Padrão das Equipes</h3>
+                    <p>Personalize os nomes dos times que aparecerão nas partidas e súmulas.</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="configTimeANome">Nome do Time A</label>
+                            <input type="text" id="configTimeANome" placeholder="Ex: Time A" maxlength="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="configTimeBNome">Nome do Time B</label>
+                            <input type="text" id="configTimeBNome" placeholder="Ex: Time B" maxlength="50">
+                        </div>
+                    </div>
+                    <div class="settings-actions" style="margin-top: var(--spacing-md);">
+                        <button class="btn btn-primary" id="btnSalvarNomesTimes">
+                            <i class="fas fa-save"></i> Salvar Nomes
+                        </button>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h3><i class="fas fa-database"></i> Backup de Dados</h3>
+                    <p>Exporte todos os dados do sistema para um arquivo JSON ou importe um backup anterior.</p>
+                    <div class="settings-actions">
+                        <button class="btn btn-primary" id="btnExportar">
+                            <i class="fas fa-download"></i> Exportar Backup (JSON)
+                        </button>
+                        <label class="btn btn-secondary" id="btnImportarLabel">
+                            <i class="fas fa-upload"></i> Importar Backup
+                            <input type="file" id="btnImportar" accept=".json" hidden>
+                        </label>
+                    </div>
+                    <div class="settings-info">
+                        <small>Último backup: <span id="lastBackup">Nunca</span></small>
+                    </div>
+                </div>
+
+                <div class="settings-card">
+                    <h3><i class="fas fa-trash-alt"></i> Limpar Dados</h3>
+                    <p>Apague todos os dados do sistema permanentemente. Esta ação não pode ser desfeita.</p>
+                    <button class="btn btn-danger" id="btnLimparDados">
+                        <i class="fas fa-trash"></i> Limpar Todos os Dados
+                    </button>
+                </div>
+
+                <div class="settings-card">
+                    <h3><i class="fas fa-info-circle"></i> Sobre</h3>
+                    <p>Pelada do Quebra v2.0 - Sistema de gestão de futebol amador</p>
+                    <p>Desenvolvido para gerenciar partidas, jogadores e estatísticas de forma simples e local.</p>
+                    <p class="version-info">Dados salvos no localStorage do navegador.</p>
+                </div>
             </div>
-          </div>
+        </section>
+    </main>
 
+    <!-- Modals -->
+    <!-- Jogador Modal -->
+    <div class="modal" id="modalJogador">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalJogadorTitle">Novo Jogador</h3>
+                <button class="modal-close" id="closeModalJogador"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="formJogador">
+                <input type="hidden" id="jogadorId">
+                <div class="form-group">
+                    <label for="jogadorNome">Nome *</label>
+                    <input type="text" id="jogadorNome" required maxlength="100" placeholder="Nome do jogador">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="jogadorPosicao">Posição Principal *</label>
+                        <select id="jogadorPosicao" required>
+                            <option value="">Selecione</option>
+                            <option value="Goleiro">Goleiro</option>
+                            <option value="Zagueiro">Zagueiro</option>
+                            <option value="Lateral">Lateral</option>
+                            <option value="Meia">Meia</option>
+                            <option value="Atacante">Atacante</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="jogadorFoto">Foto/Avatar</label>
+                        <input type="file" id="jogadorFoto" accept="image/*">
+                        <small>Deixe em branco para usar avatar padrão</small>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelJogador">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Jogador</button>
+                </div>
+            </form>
         </div>
+    </div>
 
-        <!-- Ações finais -->
-        <div class="match-sheet-actions-bottom">
-          <button type="button" class="btn btn-secondary" id="cancelMatchBtnBottom">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-lg" id="saveMatchBtnBottom">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-              <polyline points="17 21 17 13 7 13 7 21"/>
-              <polyline points="7 3 7 8 15 8"/>
-            </svg>
-            Salvar Partida
-          </button>
+    <!-- Partida Solteiro x Casado Modal -->
+    <div class="modal" id="modalPartidaSxC">
+        <div class="modal-overlay"></div>
+        <div class="modal-content xlarge">
+            <div class="modal-header">
+                <h3 id="modalPartidaSxCTitle">Nova Partida Solteiro x Casado</h3>
+                <button class="modal-close" id="closeModalPartidaSxC"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="formPartidaSxC">
+                <input type="hidden" id="partidaSxCId">
+
+                <!-- Dados Básicos -->
+                <div class="modal-section">
+                    <h4><i class="fas fa-info-circle"></i> Dados da Partida</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="partidaSxCData">Data *</label>
+                            <input type="date" id="partidaSxCData" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="partidaSxCMelhorDoJogo">Melhor do Jogo</label>
+                            <input type="text" id="partidaSxCMelhorDoJogo" placeholder="Nome do melhor jogador da partida" maxlength="100">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Escalação e Estatísticas por Time -->
+                <div class="modal-section">
+                    <h4><i class="fas fa-clipboard-list"></i> Escalação e Estatísticas</h4>
+                    <p class="section-hint">Partidas amistosas - NÃO pontuam no ranking oficial</p>
+
+                    <div class="teams-stats-container">
+                        <!-- Solteiros -->
+                        <div class="team-stats-column">
+                            <div class="team-stats-header">
+                                <h5><i class="fas fa-user-secret" style="color: #3498DB;"></i> Solteiros</h5>
+                                <div class="team-score-display">
+                                    <span>Gols: </span>
+                                    <input type="number" id="placarSolteiros" min="0" max="99" value="0" readonly class="score-input">
+                                </div>
+                            </div>
+                            <div class="team-players-stats" id="timeSolteirosStats">
+                                <!-- Populated by JS -->
+                            </div>
+                            <button type="button" class="btn btn-sm btn-primary" id="btnAddPlayerSolteiros">
+                                <i class="fas fa-plus"></i> Adicionar Jogador
+                            </button>
+
+                            <!-- Convidados Avulsos - Solteiros -->
+                            <div class="team-guest-section" id="timeSolteirosGuestSection">
+                                <h6><i class="fas fa-user-plus"></i> Convidados Avulsos</h6>
+                                <div class="guest-list" id="timeSolteirosGuestList"></div>
+                                <button type="button" class="btn btn-sm btn-add-guest" id="btnAddGuestSolteiros">
+                                    <i class="fas fa-plus"></i> Adicionar Convidado
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="teams-divider">
+                            <i class="fas fa-exchange-alt"></i>
+                            <span>VS</span>
+                        </div>
+
+                        <!-- Casados -->
+                        <div class="team-stats-column">
+                            <div class="team-stats-header">
+                                <h5><i class="fas fa-ring" style="color: #E74C3C;"></i> Casados</h5>
+                                <div class="team-score-display">
+                                    <span>Gols: </span>
+                                    <input type="number" id="placarCasados" min="0" max="99" value="0" readonly class="score-input">
+                                </div>
+                            </div>
+                            <div class="team-players-stats" id="timeCasadosStats">
+                                <!-- Populated by JS -->
+                            </div>
+                            <button type="button" class="btn btn-sm btn-primary" id="btnAddPlayerCasados">
+                                <i class="fas fa-plus"></i> Adicionar Jogador
+                            </button>
+
+                            <!-- Convidados Avulsos - Casados -->
+                            <div class="team-guest-section" id="timeCasadosGuestSection">
+                                <h6><i class="fas fa-user-plus"></i> Convidados Avulsos</h6>
+                                <div class="guest-list" id="timeCasadosGuestList"></div>
+                                <button type="button" class="btn btn-sm btn-add-guest" id="btnAddGuestCasados">
+                                    <i class="fas fa-plus"></i> Adicionar Convidado
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelPartidaSxC">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnSalvarPartidaSxC">Salvar Partida SxC</button>
+                </div>
+            </form>
         </div>
-      </form>
     </div>
-  </div>
 
-  <!-- Confirmation Modal -->
-  <div class="modal-overlay" id="confirmModal">
-    <div class="modal modal-small">
-      <div class="modal-header">
-        <h3>Confirmar Ação</h3>
-        <button class="modal-close" id="closeConfirmModal">&times;</button>
-      </div>
-      <div class="modal-body" id="confirmMessage"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" id="cancelConfirmBtn">Cancelar</button>
-        <button type="button" class="btn btn-danger" id="confirmActionBtn">Confirmar</button>
-      </div>
+    <!-- Partida Modal -->
+    <div class="modal" id="modalPartida">
+        <div class="modal-overlay"></div>
+        <div class="modal-content xlarge">
+            <div class="modal-header">
+                <h3 id="modalPartidaTitle">Nova Partida</h3>
+                <button class="modal-close" id="closeModalPartida"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="formPartida">
+                <input type="hidden" id="partidaId">
+
+                <!-- Dados Básicos -->
+                <div class="modal-section">
+                    <h4><i class="fas fa-info-circle"></i> Dados da Partida</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="partidaData">Data *</label>
+                            <input type="date" id="partidaData" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Escalação e Estatísticas por Time -->
+                <div class="modal-section">
+                    <h4><i class="fas fa-clipboard-list"></i> Escalação e Estatísticas</h4>
+                    <p class="section-hint">Selecione os jogadores de cada time e preencha as estatísticas</p>
+
+                    <div class="teams-stats-container">
+                        <!-- Time A -->
+                        <div class="team-stats-column">
+                            <div class="team-stats-header">
+                                <h5>Time A</h5>
+                                <div class="team-score-display">
+                                    <span>Gols: </span>
+                                    <input type="number" id="placarTimeA" min="0" max="99" value="0" readonly class="score-input">
+                                </div>
+                            </div>
+                            <div class="team-players-stats" id="timeAStats">
+                                <!-- Populated by JS -->
+                            </div>
+                            <button type="button" class="btn btn-sm btn-primary" id="btnAddPlayerTimeA">
+                                <i class="fas fa-plus"></i> Adicionar Jogador
+                            </button>
+
+                            <!-- Convidados Avulsos - Time A -->
+                            <div class="team-guest-section" id="timeAGuestSection">
+                                <h6><i class="fas fa-user-plus"></i> Convidados Avulsos (não pontuam na classificação)</h6>
+                                <div class="guest-list" id="timeAGuestList"></div>
+                                <button type="button" class="btn btn-sm btn-add-guest" id="btnAddGuestTimeA">
+                                    <i class="fas fa-plus"></i> Adicionar Convidado Avulso
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="teams-divider">
+                            <i class="fas fa-exchange-alt"></i>
+                            <span>VS</span>
+                        </div>
+
+                        <!-- Time B -->
+                        <div class="team-stats-column">
+                            <div class="team-stats-header">
+                                <h5>Time B</h5>
+                                <div class="team-score-display">
+                                    <span>Gols: </span>
+                                    <input type="number" id="placarTimeB" min="0" max="99" value="0" readonly class="score-input">
+                                </div>
+                            </div>
+                            <div class="team-players-stats" id="timeBStats">
+                                <!-- Populated by JS -->
+                            </div>
+                            <button type="button" class="btn btn-sm btn-primary" id="btnAddPlayerTimeB">
+                                <i class="fas fa-plus"></i> Adicionar Jogador
+                            </button>
+
+                            <!-- Convidados Avulsos - Time B -->
+                            <div class="team-guest-section" id="timeBGuestSection">
+                                <h6><i class="fas fa-user-plus"></i> Convidados Avulsos (não pontuam na classificação)</h6>
+                                <div class="guest-list" id="timeBGuestList"></div>
+                                <button type="button" class="btn btn-sm btn-add-guest" id="btnAddGuestTimeB">
+                                    <i class="fas fa-plus"></i> Adicionar Convidado Avulso
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelPartida">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnSalvarPartida">Salvar Partida</button>
+                </div>
+            </form>
+        </div>
     </div>
-  </div>
 
-  <script src="renderer.js"></script>
+    <!-- Confirmation Modal -->
+    <div class="modal" id="modalConfirm">
+        <div class="modal-overlay"></div>
+        <div class="modal-content small">
+            <div class="modal-header">
+                <h3 id="confirmTitle">Confirmar</h3>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">Tem certeza?</p>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="confirmCancel">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirmOk">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Player Selection Modal -->
+    <div class="modal" id="modalSelecaoJogadores">
+        <div class="modal-overlay"></div>
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3 id="modalSelecaoTitle"><i class="fas fa-users"></i> Selecionar Jogadores</h3>
+                <button class="modal-close" id="closeModalSelecao"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="selection-info">
+                    <p>Selecione um ou mais jogadores para adicionar ao <strong id="selectionTeamName">Time A</strong>.</p>
+                    <p class="selection-hint">Jogadores já escalados nesta partida aparecem desabilitados.</p>
+                </div>
+                <div class="search-filter" style="margin-bottom: var(--spacing-md);">
+                    <input type="text" id="searchSelecaoJogadores" placeholder="Buscar jogador..." style="width: 100%;">
+                </div>
+                <div class="players-selection" id="playersSelectionList">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="cancelSelecao">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="confirmSelecao" disabled>
+                    <i class="fas fa-plus"></i> Adicionar Selecionados (<span id="selectionCount">0</span>)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js"></script>
 </body>
 </html>
