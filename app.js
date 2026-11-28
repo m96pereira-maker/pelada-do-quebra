@@ -335,6 +335,12 @@ function saveTeamConfig() {
 function initEventListeners() {
     // Welcome Screen Events
     document.getElementById('seasonFileInput')?.addEventListener('change', handleSeasonFileSelect);
+    document.getElementById('fileUploadArea')?.addEventListener('click', (e) => {
+        // Don't trigger if clicking on buttons inside preview
+        if (!e.target.closest('#btnLoadSeason') && !e.target.closest('#btnChangeFile')) {
+            document.getElementById('seasonFileInput')?.click();
+        }
+    });
     document.getElementById('fileUploadArea')?.addEventListener('dragover', handleDragOver);
     document.getElementById('fileUploadArea')?.addEventListener('dragleave', handleDragLeave);
     document.getElementById('fileUploadArea')?.addEventListener('drop', handleFileDrop);
