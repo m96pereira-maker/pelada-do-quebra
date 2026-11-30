@@ -12,6 +12,17 @@ const STORAGE_KEY = 'pelada_quebra_data';
 const BACKUP_VERSION = '2.0';
 
 const POSICOES = ['Goleiro', 'Zagueiro', 'Cabeça de Área', 'Lateral', 'Meia', 'Atacante'];
+
+// Hierarquia tática para ordenação: Goleiro, Zagueiro, Lateral, Cabeça de Área, Meia, Atacante
+const POSICAO_ORDEM = {
+    'Goleiro': 1,
+    'Zagueiro': 2,
+    'Lateral': 3,
+    'Cabeça de Área': 4,
+    'Meia': 5,
+    'Atacante': 6
+};
+
 const POSICAO_ICONS = {
     'Goleiro': 'fa-hands',
     'Zagueiro': 'fa-shield-alt',
@@ -1224,7 +1235,6 @@ function createMatchCard(partida, isFuture) {
         <div class="match-card ${statusClass}">
             <div class="match-date">
                 <div class="date">${formatDate(partida.data)}</div>
-                <div class="time">${formatTime(partida.data)}</div>
             </div>
             <div class="match-info">
                 <span class="match-status ${statusClass}">${statusLabel}</span>
@@ -1563,6 +1573,14 @@ function renderSelecaoJogadores() {
             j.nome.toLowerCase().includes(search)
         );
     }
+
+    // Ordenar por hierarquia de posição, depois alfabético
+    filtered.sort((a, b) => {
+        const ordemA = POSICAO_ORDEM[a.posicao] || 99;
+        const ordemB = POSICAO_ORDEM[b.posicao] || 99;
+        if (ordemA !== ordemB) return ordemA - ordemB;
+        return a.nome.localeCompare(b.nome);
+    });
 
     if (filtered.length === 0) {
         container.innerHTML = `
@@ -2095,7 +2113,6 @@ function createMatchCardSxC(partida, isFuture) {
         <div class="match-card ${statusClass}" style="border-left: 4px solid var(--color-primary);">
             <div class="match-date">
                 <div class="date">${formatDate(partida.data)}</div>
-                <div class="time">${formatTime(partida.data)}</div>
             </div>
             <div class="match-info">
                 <span class="match-status ${statusClass}">${statusLabel}</span>
@@ -2483,6 +2500,14 @@ function renderSelecaoJogadoresSxC() {
         );
     }
 
+    // Ordenar por hierarquia de posição, depois alfabético
+    filtered.sort((a, b) => {
+        const ordemA = POSICAO_ORDEM[a.posicao] || 99;
+        const ordemB = POSICAO_ORDEM[b.posicao] || 99;
+        if (ordemA !== ordemB) return ordemA - ordemB;
+        return a.nome.localeCompare(b.nome);
+    });
+
     if (filtered.length === 0) {
         container.innerHTML = `
             <div class="empty-state" style="grid-column: 1 / -1; padding: var(--spacing-xl);">
@@ -2731,17 +2756,25 @@ function calculateClassificacao() {
     });
 
     // Ordenação conforme critérios oficiais de desempate:
-    // 1. Pontos (maior)
-    // 2. Vitórias (maior)
-    // 3. Empates (maior)
-    // 4. Derrotas (menor)
-    // 5. Nº de Jogos (maior)
-    // 6. Aproveitamento % (maior)
-    // 7. Menos Cartões (azul + vermelho, menor)
-    // 8. Convidados (maior)
+    // Jogadores com PJ > 0: 1. Pontos (maior), 2. Vitórias, 3. Empates, 4. Derrotas (menor),
+    // 5. Nº de Jogos (maior), 6. Aproveitamento %, 7. Menos Cartões, 8. Convidados, 9. Nome
+    // Jogadores com PJ = 0: ordenados alfabeticamente, aparecem no final
     return Object.values(stats)
-        .filter(s => s.PJ > 0)
         .sort((a, b) => {
+            const aHasGames = a.PJ > 0;
+            const bHasGames = b.PJ > 0;
+
+            // Jogadores sem jogos vão para o final
+            if (aHasGames !== bHasGames) {
+                return aHasGames ? -1 : 1;
+            }
+
+            // Se ambos não têm jogos, ordenar alfabeticamente
+            if (!aHasGames && !bHasGames) {
+                return a.jogador.nome.localeCompare(b.jogador.nome);
+            }
+
+            // Ambos têm jogos - aplicar critérios de desempate
             // 1. Pontos
             if (b.pontos !== a.pontos) return b.pontos - a.pontos;
             // 2. Vitórias
@@ -4131,11 +4164,20 @@ function generateId() {
 }
 
 function formatDate(dateStr) {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    // Fix timezone bug: parse YYYY-MM-DD as local date (not UTC)
+    // dateStr comes as "YYYY-MM-DD" from input type="date"
+    if (!dateStr) return '';
+    const parts = dateStr.split('T')[0].split('-');
+    if (parts.length !== 3) return dateStr;
+    const [year, month, day] = parts.map(Number);
+    // Validate
+    if (isNaN(year) || isNaN(month) || isNaN(day)) return dateStr;
+    // Return DD/MM/YYYY
+    return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
 }
 
 function formatTime(dateStr) {
+    // Kept for compatibility but no longer used in UI
     const date = new Date(dateStr);
     return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }

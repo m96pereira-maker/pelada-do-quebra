@@ -518,11 +518,6 @@ body {
     font-size: 0.95rem;
 }
 
-.match-date .time {
-    font-size: 0.75rem;
-    color: var(--color-text-muted);
-}
-
 .match-info {
     flex: 1;
 }
