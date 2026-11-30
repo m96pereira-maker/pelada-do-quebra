@@ -1,0 +1,18 @@
+{
+  "name": "Pelada do Quebra",
+  "short_name": "Pelada",
+  "description": "Sistema de Gestão de Futebol Amador - Pelada do Quebra",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1a1a2e",
+  "theme_color": "#e74c3c",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
