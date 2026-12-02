@@ -1956,6 +1956,22 @@ input[type="number"]::-webkit-outer-spin-button {
         max-height: calc(100vh - 2 * var(--spacing-md));
     }
 
+    /* Adiciona padding-bottom nos modais para que o botão de salvar não fique oculto atrás da barra de navegação mobile */
+    .modal-content form,
+    .modal-content .modal-body {
+        padding-bottom: 100px;
+    }
+
+    /* Adiciona padding-bottom no conteúdo principal das tabs para formulários longos */
+    .tab-content {
+        padding-bottom: 100px;
+    }
+
+    /* Adiciona padding-bottom na tela de boas-vindas */
+    .welcome-container {
+        padding-bottom: 100px;
+    }
+
     .toast-container {
         left: var(--spacing-md);
         right: var(--spacing-md);
@@ -1970,6 +1986,7 @@ input[type="number"]::-webkit-outer-spin-button {
 @media (max-width: 480px) {
     .tab-content {
         padding: var(--spacing-md);
+        padding-bottom: 100px;
     }
 
     .page-header h2 {

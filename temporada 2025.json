@@ -1,0 +1,91 @@
+{
+  "version": "2.0",
+  "exportDate": "2026-11-28T23:23:43.228Z",
+  "jogadores": [
+    {
+      "id": "mwzmuf5lpvzbxltbf",
+      "nome": "Marcos",
+      "posicao": "Lateral",
+      "foto": null,
+      "createdAt": "2026-11-27T23:48:51.897Z"
+    },
+    {
+      "id": "mwzmuju01m7ng16ku",
+      "nome": "Teco",
+      "posicao": "Goleiro",
+      "foto": null,
+      "createdAt": "2026-11-27T23:48:57.960Z"
+    },
+    {
+      "id": "mx0zj177i6mtle91w",
+      "nome": "Guilherme",
+      "posicao": "Zagueiro",
+      "foto": null,
+      "createdAt": "2026-11-28T22:31:41.779Z"
+    },
+    {
+      "id": "mx0zj7ibe1mm33jw6",
+      "nome": "Jefim",
+      "posicao": "Zagueiro",
+      "foto": null,
+      "createdAt": "2026-11-28T22:31:49.955Z"
+    },
+    {
+      "id": "mx0zje8jd7z4bpn6w",
+      "nome": "Bruno Zag",
+      "posicao": "Zagueiro",
+      "foto": null,
+      "createdAt": "2026-11-28T22:31:58.675Z"
+    },
+    {
+      "id": "mx0zjjbn0n1otccae",
+      "nome": "Jerrim",
+      "posicao": "Atacante",
+      "foto": null,
+      "createdAt": "2026-11-28T22:32:05.267Z"
+    },
+    {
+      "id": "mx0zjqcjsgc0lnzb7",
+      "nome": "Euller",
+      "posicao": "Atacante",
+      "foto": null,
+      "createdAt": "2026-11-28T22:32:14.371Z"
+    },
+    {
+      "id": "mx0zjvij4i0n4l5to",
+      "nome": "Rafael",
+      "posicao": "Lateral",
+      "foto": null,
+      "createdAt": "2026-11-28T22:32:21.067Z"
+    },
+    {
+      "id": "mx0zk0artbinqsmqx",
+      "nome": "Zidane",
+      "posicao": "Cabeça de Área",
+      "foto": null,
+      "createdAt": "2026-11-28T22:32:27.267Z"
+    }
+  ],
+  "partidas": [],
+  "partidasSxC": [],
+  "scoring": {
+    "vitoria": 3,
+    "empate": 1,
+    "derrota": 0,
+    "gol": 0,
+    "assistencia": 0,
+    "cartao_azul": -5,
+    "cartao_vermelho": -10,
+    "presenca": 1,
+    "atraso": 0,
+    "convidado": 1,
+    "clean_sheet_goleiro": 0,
+    "clean_sheet_linha": 0,
+    "cartao_amarelo": 0
+  },
+  "teamConfig": {
+    "timeANome": "Bayer",
+    "timeBNome": "Borussia",
+    "googleDriveLink": "https://drive.google.com/drive/folders/1roWt9Kd9-8DJdcAnd_NJ6K7jKa_9eLPO?usp=drive_link"
+  }
+}
