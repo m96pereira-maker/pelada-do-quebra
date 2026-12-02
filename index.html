@@ -278,6 +278,9 @@
             <header class="page-header">
                 <h2>Jogadores</h2>
                 <div class="header-actions">
+                    <button class="btn btn-secondary" id="btnExportarJogadoresPNG">
+                        <i class="fas fa-image"></i> Exportar Imagem
+                    </button>
                     <button class="btn btn-primary" id="btnNovoJogador">
                         <i class="fas fa-user-plus"></i> Novo Jogador
                     </button>
@@ -294,6 +297,11 @@
                     <option value="Lateral">Lateral</option>
                     <option value="Meia">Meia</option>
                     <option value="Atacante">Atacante</option>
+                </select>
+                <select id="filterStatus">
+                    <option value="">Todos</option>
+                    <option value="ativo">Ativos</option>
+                    <option value="inativo">Inativos</option>
                 </select>
             </div>
 

@@ -146,7 +146,8 @@ function loadData() {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored) {
             const data = JSON.parse(stored);
-            appState.jogadores = data.jogadores || [];
+            // Ensure existing players have ativo field defaulting to true
+            appState.jogadores = (data.jogadores || []).map(j => ({ ...j, ativo: j.ativo !== false }));
             appState.partidas = data.partidas || [];
             appState.partidasSxC = data.partidasSxC || [];
             appState.scoring = { ...DEFAULT_SCORING, ...(data.scoring || {}) };
@@ -272,7 +273,8 @@ function importData(file) {
 }
 
 function applyImportedData(data) {
-    appState.jogadores = data.jogadores || [];
+    // Ensure existing players have ativo field defaulting to true
+    appState.jogadores = (data.jogadores || []).map(j => ({ ...j, ativo: j.ativo !== false }));
     appState.partidas = data.partidas || [];
     appState.partidasSxC = data.partidasSxC || [];
     appState.scoring = { ...DEFAULT_SCORING, ...(data.scoring || {}) };
@@ -411,8 +413,10 @@ function initEventListeners() {
     // Jogadores
     document.getElementById('btnNovoJogador')?.addEventListener('click', () => openJogadorModal());
     document.getElementById('btnPrimeiroJogador')?.addEventListener('click', () => openJogadorModal());
+    document.getElementById('btnExportarJogadoresPNG')?.addEventListener('click', exportJogadoresPNG);
     document.getElementById('searchJogadores')?.addEventListener('input', debounce(renderJogadores, 300));
     document.getElementById('filterPosicao')?.addEventListener('change', renderJogadores);
+    document.getElementById('filterStatus')?.addEventListener('change', renderJogadores);
 
     // Partidas
     document.getElementById('btnCriarPartida')?.addEventListener('click', () => openPartidaModal());
@@ -644,7 +648,8 @@ function loadSelectedSeason() {
 }
 
 function applyLoadedSeason(data) {
-    appState.jogadores = data.jogadores || [];
+    // Ensure existing players have ativo field defaulting to true
+    appState.jogadores = (data.jogadores || []).map(j => ({ ...j, ativo: j.ativo !== false }));
     appState.partidas = data.partidas || [];
     appState.partidasSxC = data.partidasSxC || [];
     appState.scoring = { ...DEFAULT_SCORING, ...(data.scoring || {}) };
@@ -906,8 +911,8 @@ function switchSumulaTab(tab) {
 // ========================================
 
 function updateDashboard() {
-    // Total de jogadores
-    document.getElementById('statTotalJogadores').textContent = appState.jogadores.length;
+    // Total de jogadores (apenas ativos)
+    document.getElementById('statTotalJogadores').textContent = appState.jogadores.filter(j => j.ativo !== false).length;
 
     // Artilheiro
     const artilheiro = getArtilheiro();
@@ -1166,7 +1171,9 @@ function getArtilheiro() {
 
     let max = 0, artilheiro = null;
     Object.entries(gols).forEach(([id, data]) => {
-        if (data.count > max) {
+        // Verificar se o jogador ainda está ativo
+        const jogadorAtivo = appState.jogadores.find(j => j.id === id && j.ativo !== false);
+        if (jogadorAtivo && data.count > max) {
             max = data.count;
             artilheiro = { ...data.jogador, gols: data.count };
         }
@@ -1272,6 +1279,7 @@ function renderJogadores() {
     const container = document.getElementById('playersGrid');
     const search = document.getElementById('searchJogadores')?.value.toLowerCase() || '';
     const posicao = document.getElementById('filterPosicao')?.value || '';
+    const status = document.getElementById('filterStatus')?.value || '';
 
     let filtered = appState.jogadores;
 
@@ -1286,11 +1294,27 @@ function renderJogadores() {
         filtered = filtered.filter(j => j.posicao === posicao);
     }
 
+    if (status === 'ativo') {
+        filtered = filtered.filter(j => j.ativo !== false);
+    } else if (status === 'inativo') {
+        filtered = filtered.filter(j => j.ativo === false);
+    }
+
     if (filtered.length === 0) {
+        let msg = '';
+        if (appState.jogadores.length === 0) {
+            msg = 'Nenhum jogador cadastrado';
+        } else if (status === 'ativo') {
+            msg = 'Nenhum jogador ativo';
+        } else if (status === 'inativo') {
+            msg = 'Nenhum jogador inativo';
+        } else {
+            msg = 'Nenhum jogador encontrado';
+        }
         container.innerHTML = `
             <div class="empty-state" style="grid-column: 1 / -1;">
                 <i class="fas fa-users"></i>
-                <p>${appState.jogadores.length === 0 ? 'Nenhum jogador cadastrado' : 'Nenhum jogador encontrado'}</p>
+                <p>${msg}</p>
                 <button class="btn btn-primary" onclick="openJogadorModal()">${appState.jogadores.length === 0 ? 'Cadastrar Primeiro Jogador' : 'Limpar Filtros'}</button>
             </div>
         `;
@@ -1307,17 +1331,30 @@ function createPlayerCard(jogador) {
 
     const posClass = jogador.posicao.toLowerCase();
     const posIcon = POSICAO_ICONS[jogador.posicao] || 'fa-user';
+    const isAtivo = jogador.ativo !== false; // default true se não definido
+    const statusClass = isAtivo ? 'ativo' : 'inativo';
+    const statusIcon = isAtivo ? 'fa-toggle-on' : 'fa-toggle-off';
+    const statusTitle = isAtivo ? 'Desativar jogador' : 'Ativar jogador';
+    const statusBadge = isAtivo ? 'Ativo' : 'Inativo';
 
     return `
-        <div class="player-card" data-id="${jogador.id}">
-            <div class="player-avatar">${avatar}</div>
-            <div class="player-info">
-                <div class="player-name">${escapeHtml(jogador.nome)}</div>
-                <span class="player-position ${posClass}">
-                    <i class="fas ${posIcon}"></i> ${jogador.posicao}
-                </span>
+        <div class="player-card" data-id="${jogador.id}" data-ativo="${isAtivo}">
+            <div class="player-card-main">
+                <div class="player-avatar">${avatar}</div>
+                <div class="player-info">
+                    <div class="player-name">${escapeHtml(jogador.nome)}</div>
+                    <div class="player-meta">
+                        <span class="player-position ${posClass}">
+                            <i class="fas ${posIcon}"></i> ${jogador.posicao}
+                        </span>
+                        <span class="player-status-badge ${statusClass}">${statusBadge}</span>
+                    </div>
+                </div>
             </div>
             <div class="player-actions">
+                <button class="btn-icon status-toggle ${statusClass}" onclick="toggleJogadorStatus('${jogador.id}')" title="${statusTitle}">
+                    <i class="fas ${statusIcon}"></i>
+                </button>
                 <button class="btn-icon" onclick="openJogadorModal('${jogador.id}')" title="Editar">
                     <i class="fas fa-edit"></i>
                 </button>
@@ -1387,6 +1424,9 @@ function saveJogador(e) {
             nome,
             posicao,
             foto: fotoBase64 || null,
+            ativo: appState.editingJogadorId
+                ? (appState.jogadores.find(j => j.id === appState.editingJogadorId)?.ativo ?? true)
+                : true, // default true para novos jogadores
             createdAt: appState.editingJogadorId
                 ? appState.jogadores.find(j => j.id === appState.editingJogadorId)?.createdAt
                 : new Date().toISOString()
@@ -1450,6 +1490,25 @@ function deleteJogador(id) {
             showToast('Jogador excluído', 'warning');
         }
     );
+}
+
+function toggleJogadorStatus(id) {
+    const jogador = appState.jogadores.find(j => j.id === id);
+    if (!jogador) return;
+
+    const novoStatus = !jogador.ativo; // default true se undefined
+    jogador.ativo = novoStatus;
+
+    markUnsavedChanges();
+    saveData();
+    renderJogadores();
+    updateDashboard();
+    renderClassificacao();
+    renderPremiacao();
+    renderPartidas();
+
+    const statusText = novoStatus ? 'ativado' : 'desativado';
+    showToast(`Jogador ${jogador.nome} ${statusText} com sucesso!`, 'success');
 }
 
 // ========================================
@@ -1566,7 +1625,8 @@ function renderSelecaoJogadores() {
         ...appState.timeBStats.map(s => s.jogadorId)
     ]);
 
-    let filtered = appState.jogadores;
+    // Filtrar apenas jogadores ATIVOS
+    let filtered = appState.jogadores.filter(j => j.ativo !== false);
 
     if (search) {
         filtered = filtered.filter(j =>
@@ -1583,10 +1643,11 @@ function renderSelecaoJogadores() {
     });
 
     if (filtered.length === 0) {
+        const totalAtivos = appState.jogadores.filter(j => j.ativo !== false).length;
         container.innerHTML = `
             <div class="empty-state" style="grid-column: 1 / -1; padding: var(--spacing-xl);">
                 <i class="fas fa-users"></i>
-                <p>${appState.jogadores.length === 0 ? 'Nenhum jogador cadastrado' : 'Nenhum jogador encontrado'}</p>
+                <p>${appState.jogadores.length === 0 ? 'Nenhum jogador cadastrado' : totalAtivos === 0 ? 'Nenhum jogador ativo' : 'Nenhum jogador encontrado'}</p>
             </div>
         `;
         return;
@@ -2492,7 +2553,8 @@ function renderSelecaoJogadoresSxC() {
         ...appState.timeCasadosStats.map(s => s.jogadorId)
     ]);
 
-    let filtered = appState.jogadores;
+    // Filtrar apenas jogadores ATIVOS
+    let filtered = appState.jogadores.filter(j => j.ativo !== false);
 
     if (search) {
         filtered = filtered.filter(j =>
@@ -2509,10 +2571,11 @@ function renderSelecaoJogadoresSxC() {
     });
 
     if (filtered.length === 0) {
+        const totalAtivos = appState.jogadores.filter(j => j.ativo !== false).length;
         container.innerHTML = `
             <div class="empty-state" style="grid-column: 1 / -1; padding: var(--spacing-xl);">
                 <i class="fas fa-users"></i>
-                <p>${appState.jogadores.length === 0 ? 'Nenhum jogador cadastrado' : 'Nenhum jogador encontrado'}</p>
+                <p>${appState.jogadores.length === 0 ? 'Nenhum jogador cadastrado' : totalAtivos === 0 ? 'Nenhum jogador ativo' : 'Nenhum jogador encontrado'}</p>
             </div>
         `;
         return;
@@ -2594,8 +2657,8 @@ function confirmSelecaoJogadoresSxC() {
 function calculateClassificacao() {
     const stats = {};
 
-    // Inicializar stats para todos os jogadores
-    appState.jogadores.forEach(j => {
+    // Inicializar stats apenas para jogadores ATIVOS
+    appState.jogadores.filter(j => j.ativo !== false).forEach(j => {
         stats[j.id] = {
             jogador: j,
             PJ: 0, V: 0, E: 0, D: 0,
@@ -3075,24 +3138,26 @@ function getArtilharia() {
             });
         });
 
-    // Criar array final com TODOS os jogadores cadastrados
-    const resultado = appState.jogadores.map(jogador => {
-        const data = artilhariaMap[jogador.id];
-        if (data) {
-            return {
-                jogador,
-                gols: data.gols,
-                jogos: data.jogos.size
-            };
-        } else {
-            // Jogador sem gols
-            return {
-                jogador,
-                gols: 0,
-                jogos: 0
-            };
-        }
-    });
+    // Criar array final apenas com jogadores ATIVOS
+    const resultado = appState.jogadores
+        .filter(j => j.ativo !== false)
+        .map(jogador => {
+            const data = artilhariaMap[jogador.id];
+            if (data) {
+                return {
+                    jogador,
+                    gols: data.gols,
+                    jogos: data.jogos.size
+                };
+            } else {
+                // Jogador sem gols
+                return {
+                    jogador,
+                    gols: 0,
+                    jogos: 0
+                };
+            }
+        });
 
     // Ordenar: gols decrescente → jogos crescente → nome alfabético
     return resultado.sort((a, b) => {
@@ -4147,6 +4212,164 @@ async function exportArtilhariaPNG() {
         link.click();
 
         showToast('Imagem da artilharia exportada!', 'success');
+    } catch (error) {
+        console.error('Erro ao exportar PNG:', error);
+        showToast('Erro ao exportar imagem: ' + error.message, 'error');
+    } finally {
+        document.body.removeChild(container);
+    }
+}
+
+// ========================================
+// EXPORTAÇÃO - Imagem (Lista de Jogadores)
+// ========================================
+
+async function exportJogadoresPNG() {
+    // Filtrar apenas jogadores ativos
+    const jogadoresAtivos = appState.jogadores.filter(j => j.ativo !== false);
+
+    if (jogadoresAtivos.length === 0) {
+        showToast('Nenhum jogador ativo para exportar', 'warning');
+        return;
+    }
+
+    // Agrupar por posição (ordem tática)
+    const posicoesOrdenadas = ['Goleiro', 'Zagueiro', 'Lateral', 'Cabeça de Área', 'Meia', 'Atacante'];
+    const jogadoresPorPosicao = {};
+
+    posicoesOrdenadas.forEach(pos => {
+        const jogadoresDaPosicao = jogadoresAtivos.filter(j => j.posicao === pos).sort((a, b) => a.nome.localeCompare(b.nome));
+        if (jogadoresDaPosicao.length > 0) {
+            jogadoresPorPosicao[pos] = jogadoresDaPosicao;
+        }
+    });
+
+    // Se houver posições não previstas, adiciona no final
+    const posicoesExistentes = new Set(posicoesOrdenadas);
+    jogadoresAtivos.forEach(j => {
+        if (!posicoesExistentes.has(j.posicao)) {
+            if (!jogadoresPorPosicao[j.posicao]) jogadoresPorPosicao[j.posicao] = [];
+            jogadoresPorPosicao[j.posicao].push(j);
+        }
+    });
+
+    // Ordenar posições extras alfabeticamente
+    Object.keys(jogadoresPorPosicao).forEach(pos => {
+        if (!posicoesExistentes.has(pos)) {
+            jogadoresPorPosicao[pos].sort((a, b) => a.nome.localeCompare(b.nome));
+        }
+    });
+
+    const logoBase64 = await getLogoBase64();
+
+    // Criar elemento temporário para renderização
+    const container = document.createElement('div');
+    container.style.cssText = `
+        position: fixed;
+        top: -9999px;
+        left: -9999px;
+        background: #121212;
+        padding: 40px;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #FFFFFF;
+        width: 700px;
+        border-radius: 16px;
+        border: 2px solid #FFD700;
+    `;
+
+    // Helper para cor da posição
+    const posColors = {
+        'Goleiro': '#3498DB',
+        'Zagueiro': '#2ECC71',
+        'Cabeça de Área': '#3498DB',
+        'Lateral': '#FFD700',
+        'Meia': '#F39C12',
+        'Atacante': '#E74C3C'
+    };
+    const posIcons = {
+        'Goleiro': 'fa-hands',
+        'Zagueiro': 'fa-shield-alt',
+        'Cabeça de Área': 'fa-shield-halved',
+        'Lateral': 'fa-person-running',
+        'Meia': 'fa-running',
+        'Atacante': 'fa-crosshairs'
+    };
+
+    // Montar HTML das tabelas por posição
+    let posicoesHtml = '';
+    Object.entries(jogadoresPorPosicao).forEach(([posicao, jogadores]) => {
+        const posColor = posColors[posicao] || '#808080';
+        const posIcon = posIcons[posicao] || 'fa-user';
+
+        const rowsHtml = jogadores.map((j, idx) => {
+            const avatar = j.foto
+                ? `<img src="${j.foto}" alt="${j.nome}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;">`
+                : `<div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #FFD700, #E6C200); display: inline-flex; align-items: center; justify-content: center; font-weight: bold; color: #121212; font-size: 16px;">${j.nome.charAt(0)}</div>`;
+
+            const rowBg = idx % 2 === 0 ? 'background: #1E1E1E;' : 'background: #252525;';
+
+            return `
+                <tr style="${rowBg} border-bottom: 1px solid #333;">
+                    <td style="padding: 12px 16px; text-align: center; font-weight: 600; color: #B0B0B0; font-size: 14px;">${idx + 1}</td>
+                    <td style="padding: 12px 16px; display: flex; align-items: center; gap: 12px;">
+                        ${avatar}
+                        <span style="font-weight: 500; font-size: 15px;">${escapeHtml(j.nome)}</span>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        posicoesHtml += `
+            <div style="margin-bottom: 24px;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid ${posColor};">
+                    <i class="fas ${posIcon}" style="font-size: 20px; color: ${posColor};"></i>
+                    <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: ${posColor}; text-transform: uppercase; letter-spacing: 1px;">${posicao}</h3>
+                    <span style="background: ${posColor}20; color: ${posColor}; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">${jogadores.length}</span>
+                </div>
+                <table style="width: 100%; border-collapse: collapse; font-size: 14px; border-radius: 8px; overflow: hidden; border: 1px solid #333;">
+                    <thead>
+                        <tr style="background: #1E1E1E; border-bottom: 2px solid #333;">
+                            <th style="padding: 12px 16px; text-align: center; color: #808080; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">#</th>
+                            <th style="padding: 12px 16px; text-align: left; color: #808080; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Jogador</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    });
+
+    container.innerHTML = `
+        <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 20px;">
+            <img src="${logoBase64}" alt="Pelada do Quebra" style="width: 80px; height: 80px; border-radius: 12px; object-fit: cover; border: 3px solid #FFD700; margin-bottom: 15px;">
+            <h1 style="color: #FFD700; font-size: 32px; margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;">Pelada do Quebra</h1>
+            <p style="color: #B0B0B0; margin: 8px 0 0; font-size: 16px;">Lista de Jogadores</p>
+            <p style="color: #808080; margin: 4px 0 0; font-size: 12px;">Gerado em ${formatDateTime(new Date())} | ${jogadoresAtivos.length} jogadores ativos</p>
+        </div>
+
+        ${posicoesHtml}
+
+        <div style="margin-top: 30px; padding: 20px; background: #1E1E1E; border-radius: 12px; border: 1px solid #333; text-align: center;">
+            <p style="color: #B0B0B0; margin: 0; font-size: 12px;">
+                Apenas jogadores com status "Ativo" | Organizados por posição tática
+            </p>
+        </div>
+    `;
+
+    document.body.appendChild(container);
+
+    try {
+        const canvas = await html2canvas(container, getHtml2CanvasOptions('#121212'));
+
+        const imgData = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.href = imgData;
+        link.download = `pelada-quebra-jogadores-${formatDateForFile(new Date())}.png`;
+        link.click();
+
+        showToast('Imagem da lista de jogadores exportada!', 'success');
     } catch (error) {
         console.error('Erro ao exportar PNG:', error);
         showToast('Erro ao exportar imagem: ' + error.message, 'error');
