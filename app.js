@@ -4260,8 +4260,6 @@ async function exportJogadoresPNG() {
         }
     });
 
-    const logoBase64 = await getLogoBase64();
-
     // Criar elemento temporário para renderização
     const container = document.createElement('div');
     container.style.cssText = `
@@ -4343,7 +4341,6 @@ async function exportJogadoresPNG() {
 
     container.innerHTML = `
         <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 20px;">
-            <img src="${logoBase64}" alt="Pelada do Quebra" style="width: 80px; height: 80px; border-radius: 12px; object-fit: cover; border: 3px solid #FFD700; margin-bottom: 15px;">
             <h1 style="color: #FFD700; font-size: 32px; margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;">Pelada do Quebra</h1>
             <p style="color: #B0B0B0; margin: 8px 0 0; font-size: 16px;">Lista de Jogadores</p>
             <p style="color: #808080; margin: 4px 0 0; font-size: 12px;">Gerado em ${formatDateTime(new Date())} | ${jogadoresAtivos.length} jogadores ativos</p>
