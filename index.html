@@ -287,29 +287,88 @@
                 </div>
             </header>
 
-            <div class="search-filter">
-                <input type="text" id="searchJogadores" placeholder="Buscar por nome ou posição...">
-                <select id="filterPosicao">
-                    <option value="">Todas as posições</option>
-                    <option value="Goleiro">Goleiro</option>
-                    <option value="Zagueiro">Zagueiro</option>
-                    <option value="Cabeça de Área">Cabeça de Área</option>
-                    <option value="Lateral">Lateral</option>
-                    <option value="Meia">Meia</option>
-                    <option value="Atacante">Atacante</option>
-                </select>
-                <select id="filterStatus">
-                    <option value="">Todos</option>
-                    <option value="ativo">Ativos</option>
-                    <option value="inativo">Inativos</option>
-                </select>
+            <!-- Sub-tabs para Jogadores e Convidados -->
+            <div class="matches-tabs" id="jogadoresSubTabs">
+                <button class="match-tab-btn active" data-jogador-tab="jogadores">
+                    <i class="fas fa-users"></i> Jogadores
+                </button>
+                <button class="match-tab-btn" data-jogador-tab="convidados">
+                    <i class="fas fa-user-plus"></i> Convidados
+                </button>
             </div>
 
-            <div class="players-grid" id="playersGrid">
-                <div class="empty-state">
-                    <i class="fas fa-users"></i>
-                    <p>Nenhum jogador cadastrado</p>
-                    <button class="btn btn-primary" id="btnPrimeiroJogador">Cadastrar Primeiro Jogador</button>
+            <!-- Conteúdo: Jogadores -->
+            <div class="jogador-tab-content active" id="jogadorTabJogadores">
+                <div class="search-filter">
+                    <input type="text" id="searchJogadores" placeholder="Buscar por nome ou posição...">
+                    <select id="filterPosicao">
+                        <option value="">Todas as posições</option>
+                        <option value="Goleiro">Goleiro</option>
+                        <option value="Zagueiro">Zagueiro</option>
+                        <option value="Cabeça de Área">Cabeça de Área</option>
+                        <option value="Lateral">Lateral</option>
+                        <option value="Meia">Meia</option>
+                        <option value="Atacante">Atacante</option>
+                    </select>
+                    <select id="filterStatus">
+                        <option value="">Todos</option>
+                        <option value="ativo">Ativos</option>
+                        <option value="inativo">Inativos</option>
+                    </select>
+                </div>
+
+                <div class="players-grid" id="playersGrid">
+                    <div class="empty-state">
+                        <i class="fas fa-users"></i>
+                        <p>Nenhum jogador cadastrado</p>
+                        <button class="btn btn-primary" id="btnPrimeiroJogador">Cadastrar Primeiro Jogador</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conteúdo: Convidados -->
+            <div class="jogador-tab-content" id="jogadorTabConvidados">
+                <div class="convidados-header">
+                    <h3><i class="fas fa-user-plus"></i> Convidados Registrados</h3>
+                    <p class="convidados-hint">Nomes únicos de convidados que participaram de partidas. Clique em "Promover a Jogador" para cadastrá-lo oficialmente.</p>
+                    <div class="convidados-toolbar" id="convidadosToolbar" style="display: none;">
+                        <span class="convidados-selecao-info" id="convidadosSelecaoInfo">0 selecionados</span>
+                        <button class="btn btn-warning" id="btnMesclarConvidados" onclick="abrirModalMesclarConvidados()">
+                            <i class="fas fa-compress-arrows-alt"></i> Mesclar Selecionados
+                        </button>
+                        <button class="btn btn-secondary" id="btnCancelarSelecao" onclick="cancelarSelecaoConvidados()">
+                            <i class="fas fa-times"></i> Cancelar
+                        </button>
+                    </div>
+                </div>
+                <div id="convidadosGrid">
+                    <!-- Populado dinamicamente -->
+                </div>
+            </div>
+
+            <!-- Modal Mesclar Convidados -->
+            <div class="modal" id="modalMesclarConvidados">
+                <div class="modal-overlay"></div>
+                <div class="modal-content" style="max-width: 500px;">
+                    <div class="modal-header">
+                        <h3><i class="fas fa-compress-arrows-alt"></i> Mesclar Convidados</h3>
+                        <button class="modal-close" onclick="closeModalMesclarConvidados()"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mesclar-info" id="mesclarInfo"></div>
+                        <div class="form-group">
+                            <label for="mesclarNovoNome">Novo Nome Unificado</label>
+                            <input type="text" id="mesclarNovoNome" class="form-control" placeholder="Digite o nome unificado">
+                            <small class="form-hint">Este nome substituirá todos os convidados selecionados no histórico de partidas.</small>
+                        </div>
+                        <div class="mesclar-preview" id="mesclarPreview" style="display: none;"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="closeModalMesclarConvidados()">Cancelar</button>
+                        <button class="btn btn-warning" onclick="confirmarMesclarConvidados()">
+                            <i class="fas fa-compress-arrows-alt"></i> Confirmar Mesclagem
+                        </button>
+                    </div>
                 </div>
             </div>
         </section>

@@ -1870,6 +1870,281 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 /* ========================================
+   Jogadores Tab - Sub-tabs
+   ======================================== */
+
+.jogador-tab-content {
+    display: none;
+}
+
+.jogador-tab-content.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+/* Convidados Section */
+.convidados-header {
+    margin-bottom: var(--spacing-lg);
+}
+
+.convidados-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: var(--spacing-xs);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.convidados-header h3 i {
+    color: var(--color-primary);
+}
+
+.convidados-hint {
+    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.convidados-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: var(--spacing-md);
+}
+
+.convidado-card {
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    transition: all var(--transition-fast);
+    position: relative;
+}
+
+.convidado-card:hover {
+    border-color: var(--color-primary);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.convidado-info {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+    flex: 1;
+}
+
+.convidado-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(135deg, var(--color-warning), var(--color-primary));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--color-bg);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.convidado-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.convidado-name {
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    color: var(--color-text);
+}
+
+.convidado-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+    margin-top: var(--spacing-xs);
+}
+
+.convidado-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+}
+
+.convidado-stat i {
+    color: var(--color-primary);
+}
+
+.convidado-actions {
+    display: flex;
+    gap: var(--spacing-xs);
+    justify-content: flex-end;
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--spacing-sm);
+    margin-top: auto;
+}
+
+.convidado-actions button {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: var(--color-bg-card);
+    color: var(--color-text-secondary);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+}
+
+.convidado-actions button:hover {
+    background: var(--color-primary);
+    color: var(--color-bg);
+}
+
+.convidado-actions .btn-promover {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    border: 1px solid var(--color-success);
+    width: auto;
+    padding: var(--spacing-xs) var(--spacing-md);
+    font-size: 0.75rem;
+    font-weight: 600;
+    gap: var(--spacing-xs);
+}
+
+.convidado-actions .btn-promover:hover {
+    background: var(--color-success);
+    color: var(--color-bg);
+}
+
+.convidado-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+}
+
+/* ========================================
+   Convidados - Seleção e Mesclagem
+   ======================================== */
+
+.convidado-card {
+    position: relative;
+}
+
+.convidado-checkbox-wrapper {
+    position: absolute;
+    top: var(--spacing-sm);
+    left: var(--spacing-sm);
+    z-index: 10;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.convidado-card:hover .convidado-checkbox-wrapper,
+.convidado-card.selected .convidado-checkbox-wrapper {
+    display: flex;
+}
+
+.convidado-checkbox {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+    transform: scale(1.1);
+}
+
+.convidado-card.selected {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px var(--color-primary-bg);
+    background: var(--color-primary-bg);
+}
+
+.convidado-card.selected .convidado-avatar {
+    background: linear-gradient(135deg, var(--color-primary), var(--color-warning));
+}
+
+.convidados-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.convidados-selecao-info {
+    font-weight: 600;
+    color: var(--color-text);
+    font-size: 0.9rem;
+}
+
+.convidados-toolbar .btn {
+    white-space: nowrap;
+}
+
+/* Modal Mesclar Convidados */
+#modalMesclarConvidados .modal-content {
+    max-width: 500px;
+}
+
+.mesclar-info {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.mesclar-info p {
+    margin-bottom: var(--spacing-xs);
+    font-weight: 500;
+}
+
+.mesclar-info ul {
+    margin: 0;
+    padding-left: var(--spacing-lg);
+}
+
+.mesclar-info li {
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    margin-bottom: 2px;
+}
+
+.mesclar-preview {
+    margin-top: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: var(--color-success-bg);
+    border: 1px solid var(--color-success);
+    border-radius: var(--radius-lg);
+    color: var(--color-success);
+    font-size: 0.85rem;
+}
+
+/* ========================================
    Responsive
    ======================================== */
 

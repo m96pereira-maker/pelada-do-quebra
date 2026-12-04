@@ -410,6 +410,11 @@ function initEventListeners() {
     document.getElementById('btnAgendarPartida')?.addEventListener('click', () => switchTab('partidas', true));
     document.getElementById('btnPrimeiraPartida')?.addEventListener('click', () => openPartidaModal());
 
+    // Sub-tabs Jogadores / Convidados
+    document.querySelectorAll('.match-tab-btn[data-jogador-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchJogadorTab(btn.dataset.jogadorTab));
+    });
+
     // Jogadores
     document.getElementById('btnNovoJogador')?.addEventListener('click', () => openJogadorModal());
     document.getElementById('btnPrimeiroJogador')?.addEventListener('click', () => openJogadorModal());
@@ -471,6 +476,9 @@ function initEventListeners() {
     document.getElementById('cancelPartidaSxC')?.addEventListener('click', closePartidaSxCModal);
     document.getElementById('formPartidaSxC')?.addEventListener('submit', savePartidaSxC);
     document.getElementById('modalPartidaSxC')?.querySelector('.modal-overlay')?.addEventListener('click', closePartidaSxCModal);
+
+    // Modal Mesclar Convidados
+    document.getElementById('modalMesclarConvidados')?.querySelector('.modal-overlay')?.addEventListener('click', closeModalMesclarConvidados);
 
     // Botões de adicionar jogador aos times (nova interface - abre modal de seleção)
     document.getElementById('btnAddPlayerTimeA')?.addEventListener('click', () => openSelecaoJogadoresModal('A'));
@@ -535,6 +543,7 @@ function initEventListeners() {
             closeNovaTemporadaModal();
             closeExitConfirmModal();
             closePostSaveModal();
+            closeModalMesclarConvidados();
         }
     });
 }
@@ -861,6 +870,23 @@ function switchTab(tabName, forceNew = false) {
 
     // Fechar menu mobile
     document.getElementById('sidebar')?.classList.remove('open');
+}
+
+// Sub-tabs dentro da aba Jogadores
+function switchJogadorTab(tabName) {
+    document.querySelectorAll('.match-tab-btn[data-jogador-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.jogadorTab === tabName);
+    });
+    document.querySelectorAll('.jogador-tab-content').forEach(content => {
+        content.classList.toggle('active', content.id === `jogadorTab${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`);
+    });
+
+    // Renderizar conteúdo específico da sub-aba
+    if (tabName === 'convidados') {
+        renderConvidados();
+    } else {
+        renderJogadores();
+    }
 }
 
 function toggleMobileMenu() {
@@ -1324,6 +1350,410 @@ function renderJogadores() {
     container.innerHTML = filtered.map(j => createPlayerCard(j)).join('');
 }
 
+// ========================================
+// CONVIDADOS - Seção de Convidados e Promoção
+// ========================================
+
+function getConvidadosUnicos() {
+    // Mapa para agregar convidados: nomeNormalizado -> { nomeOriginal, partidas: Set, golsTotal }
+    const convidadosMap = new Map();
+
+    // Função auxiliar para normalizar nome (ignorar maiúsculas/minúsculas e espaços extras nas pontas)
+    const normalizeNome = (nome) => nome.trim().toLowerCase();
+
+    // Processar partidas regulares
+    appState.partidas
+        .filter(p => p.status === 'finalizada')
+        .forEach(p => {
+            const partidaId = p.id;
+
+            // Convidados do Time A
+            (p.timeAGuests || []).forEach(g => {
+                if (!g.nome) return;
+                const norm = normalizeNome(g.nome);
+                if (!convidadosMap.has(norm)) {
+                    convidadosMap.set(norm, { nomeOriginal: g.nome.trim(), partidas: new Set(), golsTotal: 0 });
+                }
+                const entry = convidadosMap.get(norm);
+                entry.partidas.add(partidaId);
+                entry.golsTotal += (g.gols || 0);
+            });
+
+            // Convidados do Time B
+            (p.timeBGuests || []).forEach(g => {
+                if (!g.nome) return;
+                const norm = normalizeNome(g.nome);
+                if (!convidadosMap.has(norm)) {
+                    convidadosMap.set(norm, { nomeOriginal: g.nome.trim(), partidas: new Set(), golsTotal: 0 });
+                }
+                const entry = convidadosMap.get(norm);
+                entry.partidas.add(partidaId);
+                entry.golsTotal += (g.gols || 0);
+            });
+        });
+
+    // Processar partidas Solteiro x Casado
+    appState.partidasSxC
+        .filter(p => p.status === 'finalizada')
+        .forEach(p => {
+            const partidaId = p.id;
+
+            // Convidados dos Solteiros
+            (p.timeSolteirosGuests || []).forEach(g => {
+                if (!g.nome) return;
+                const norm = normalizeNome(g.nome);
+                if (!convidadosMap.has(norm)) {
+                    convidadosMap.set(norm, { nomeOriginal: g.nome.trim(), partidas: new Set(), golsTotal: 0 });
+                }
+                const entry = convidadosMap.get(norm);
+                entry.partidas.add(partidaId);
+                entry.golsTotal += (g.gols || 0);
+            });
+
+            // Convidados dos Casados
+            (p.timeCasadosGuests || []).forEach(g => {
+                if (!g.nome) return;
+                const norm = normalizeNome(g.nome);
+                if (!convidadosMap.has(norm)) {
+                    convidadosMap.set(norm, { nomeOriginal: g.nome.trim(), partidas: new Set(), golsTotal: 0 });
+                }
+                const entry = convidadosMap.get(norm);
+                entry.partidas.add(partidaId);
+                entry.golsTotal += (g.gols || 0);
+            });
+        });
+
+    // Converter para array e ordenar: mais partidas primeiro, depois mais gols, depois nome
+    return Array.from(convidadosMap.entries())
+        .map(([norm, data]) => ({
+            nomeNormalizado: norm,
+            nomeOriginal: data.nomeOriginal,
+            numPartidas: data.partidas.size,
+            golsTotal: data.golsTotal
+        }))
+        .sort((a, b) => {
+            if (b.numPartidas !== a.numPartidas) return b.numPartidas - a.numPartidas;
+            if (b.golsTotal !== a.golsTotal) return b.golsTotal - a.golsTotal;
+            return a.nomeOriginal.localeCompare(b.nomeOriginal);
+        });
+}
+
+function renderConvidados() {
+    const container = document.getElementById('convidadosGrid');
+    const convidados = getConvidadosUnicos();
+
+    if (convidados.length === 0) {
+        container.innerHTML = `
+            <div class="convidado-empty empty-state" style="grid-column: 1 / -1;">
+                <i class="fas fa-user-plus"></i>
+                <p>Nenhum convidado registrado nas partidas</p>
+                <small style="color: var(--color-text-muted);">Convidados aparecem aqui automaticamente quando participam de partidas finalizadas</small>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = convidados.map(c => createConvidadoCard(c)).join('');
+}
+
+function createConvidadoCard(convidado) {
+    const initial = convidado.nomeOriginal.charAt(0).toUpperCase();
+    const hasJogadorComMesmoNome = appState.jogadores.some(j =>
+        j.nome.trim().toLowerCase() === convidado.nomeNormalizado
+    );
+
+    return `
+        <div class="convidado-card" data-nome="${escapeHtml(convidado.nomeOriginal)}">
+            <div class="convidado-checkbox-wrapper">
+                <input type="checkbox" class="convidado-checkbox" value="${escapeHtml(convidado.nomeOriginal)}" onchange="toggleConvidadoSelecao(this)">
+            </div>
+            <div class="convidado-info">
+                <div class="convidado-avatar">${initial}</div>
+                <div class="convidado-details">
+                    <div class="convidado-name">${escapeHtml(convidado.nomeOriginal)}${hasJogadorComMesmoNome ? ' <span style="color: var(--color-success); font-size: 0.75rem; font-weight: 600;">✓ Já é jogador</span>' : ''}</div>
+                    <div class="convidado-meta">
+                        <span class="convidado-stat"><i class="fas fa-futbol"></i> ${convidado.numPartidas} partida${convidado.numPartidas !== 1 ? 's' : ''}</span>
+                        <span class="convidado-stat"><i class="fas fa-bullseye"></i> ${convidado.golsTotal} gol${convidado.golsTotal !== 1 ? 's' : ''}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="convidado-actions">
+                <button class="btn btn-promover ${hasJogadorComMesmoNome ? 'disabled' : ''}"
+                        onclick="promoverConvidado('${escapeHtml(convidado.nomeOriginal)}')"
+                        ${hasJogadorComMesmoNome ? 'disabled title="Já existe jogador com este nome"' : 'title="Promover a jogador oficial"'} >
+                    <i class="fas fa-user-check"></i> Promover a Jogador
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+// Estado de seleção de convidados para mesclagem
+window.convidadosSelecionados = [];
+
+function toggleConvidadoSelecao(checkbox) {
+    const nome = checkbox.value;
+    const card = checkbox.closest('.convidado-card');
+
+    if (checkbox.checked) {
+        if (!window.convidadosSelecionados.includes(nome)) {
+            window.convidadosSelecionados.push(nome);
+        }
+        card.classList.add('selected');
+    } else {
+        window.convidadosSelecionados = window.convidadosSelecionados.filter(n => n !== nome);
+        card.classList.remove('selected');
+    }
+
+    atualizarToolbarMesclar();
+}
+
+function atualizarToolbarMesclar() {
+    const toolbar = document.getElementById('convidadosToolbar');
+    const info = document.getElementById('convidadosSelecaoInfo');
+    const btnMesclar = document.getElementById('btnMesclarConvidados');
+
+    if (window.convidadosSelecionados.length > 0) {
+        toolbar.style.display = 'flex';
+        info.textContent = `${window.convidadosSelecionados.length} selecionado${window.convidadosSelecionados.length !== 1 ? 's' : ''}`;
+        btnMesclar.disabled = window.convidadosSelecionados.length < 2;
+    } else {
+        toolbar.style.display = 'none';
+    }
+}
+
+function cancelarSelecaoConvidados() {
+    window.convidadosSelecionados = [];
+    document.querySelectorAll('.convidado-checkbox').forEach(cb => {
+        cb.checked = false;
+        cb.closest('.convidado-card').classList.remove('selected');
+    });
+    atualizarToolbarMesclar();
+}
+
+function abrirModalMesclarConvidados() {
+    if (window.convidadosSelecionados.length < 2) {
+        showToast('Selecione pelo menos 2 convidados para mesclar', 'warning');
+        return;
+    }
+
+    const modal = document.getElementById('modalMesclarConvidados');
+    const infoDiv = document.getElementById('mesclarInfo');
+    const inputNome = document.getElementById('mesclarNovoNome');
+    const previewDiv = document.getElementById('mesclarPreview');
+
+    // Mostrar informações dos selecionados
+    infoDiv.innerHTML = `
+        <p><strong>Convidados selecionados (${window.convidadosSelecionados.length}):</strong></p>
+        <ul style="margin: var(--spacing-sm) 0; padding-left: var(--spacing-lg);">
+            ${window.convidadosSelecionados.map(n => `<li>${escapeHtml(n)}</li>`).join('')}
+        </ul>
+    `;
+
+    // Sugerir o primeiro nome como padrão
+    inputNome.value = window.convidadosSelecionados[0];
+    inputNome.focus();
+
+    previewDiv.style.display = 'none';
+    modal.classList.add('active');
+}
+
+function closeModalMesclarConvidados() {
+    document.getElementById('modalMesclarConvidados')?.classList.remove('active');
+    document.getElementById('mesclarNovoNome').value = '';
+}
+
+function confirmarMesclarConvidados() {
+    const novoNome = document.getElementById('mesclarNovoNome').value.trim();
+
+    if (!novoNome) {
+        showToast('Digite um nome unificado', 'error');
+        return;
+    }
+
+    // Validação: verificar se já existe jogador oficial com esse nome
+    const nomeNormalizado = novoNome.toLowerCase();
+    const jogadorExistente = appState.jogadores.find(j =>
+        j.nome.trim().toLowerCase() === nomeNormalizado
+    );
+
+    if (jogadorExistente) {
+        showToast(`Já existe um jogador oficial cadastrado com o nome "${jogadorExistente.nome}"`, 'error');
+        return;
+    }
+
+    // Verificar se o novo nome é igual a algum dos selecionados (sem mudanças)
+    const jaExisteNosSelecionados = window.convidadosSelecionados.some(n =>
+        n.trim().toLowerCase() === nomeNormalizado
+    );
+
+    if (jaExisteNosSelecionados && window.convidadosSelecionados.length === 1) {
+        showToast('O nome unificado deve ser diferente dos selecionados', 'warning');
+        return;
+    }
+
+    // Realizar a mesclagem
+    const resultado = mesclarConvidados(window.convidadosSelecionados, novoNome);
+
+    if (resultado.sucesso) {
+        showToast(`Mesclagem concluída! ${resultado.substituicoes} ocorrência(s) atualizada(s) para "${novoNome}".`, 'success');
+        closeModalMesclarConvidados();
+        cancelarSelecaoConvidados();
+        renderConvidados();
+        // Atualizar outras telas que podem mostrar dados de convidados
+        if (appState.currentTab === 'partidas') renderPartidas();
+        if (appState.currentTab === 'solteiroxcasado') renderPartidasSxC();
+    } else {
+        showToast('Erro ao mesclar convidados', 'error');
+    }
+}
+
+function mesclarConvidados(nomesAntigos, novoNome) {
+    const nomeNormalizadoNovo = novoNome.trim();
+    const nomesNormalizadosAntigos = nomesAntigos.map(n => n.trim().toLowerCase());
+    let substituicoes = 0;
+
+    // Função auxiliar para verificar se um nome corresponde a algum dos selecionados
+    const isMatch = (nome) => {
+        if (!nome) return false;
+        return nomesNormalizadosAntigos.includes(nome.trim().toLowerCase());
+    };
+
+    // 1. Partidas regulares - timeAGuests e timeBGuests
+    appState.partidas.forEach(p => {
+        // timeAGuests
+        (p.timeAGuests || []).forEach(g => {
+            if (isMatch(g.nome)) {
+                g.nome = nomeNormalizadoNovo;
+                substituicoes++;
+            }
+        });
+        // timeBGuests
+        (p.timeBGuests || []).forEach(g => {
+            if (isMatch(g.nome)) {
+                g.nome = nomeNormalizadoNovo;
+                substituicoes++;
+            }
+        });
+        // Também atualizar na súmula se houver referências
+        if (p.sumula?.convidados) {
+            p.sumula.convidados.forEach(c => {
+                if (isMatch(c.nome)) {
+                    c.nome = nomeNormalizadoNovo;
+                }
+            });
+        }
+    });
+
+    // 2. Partidas Solteiro x Casado - timeSolteirosGuests e timeCasadosGuests
+    appState.partidasSxC.forEach(p => {
+        (p.timeSolteirosGuests || []).forEach(g => {
+            if (isMatch(g.nome)) {
+                g.nome = nomeNormalizadoNovo;
+                substituicoes++;
+            }
+        });
+        (p.timeCasadosGuests || []).forEach(g => {
+            if (isMatch(g.nome)) {
+                g.nome = nomeNormalizadoNovo;
+                substituicoes++;
+            }
+        });
+    });
+
+    // Salvar alterações
+    if (substituicoes > 0) {
+        markUnsavedChanges();
+        saveData();
+    }
+
+    return { sucesso: true, substituicoes };
+}
+
+function promoverConvidado(nomeConvidado) {
+    // Verificar se já existe jogador com esse nome (case-insensitive, trimmed)
+    const nomeNormalizado = nomeConvidado.trim().toLowerCase();
+    const existing = appState.jogadores.find(j => j.nome.trim().toLowerCase() === nomeNormalizado);
+
+    if (existing) {
+        showToast('Já existe um jogador cadastrado com este nome', 'error');
+        return;
+    }
+
+    // Abrir modal de jogador preenchido com o nome do convidado
+    openJogadorModal();
+
+    // Preencher o nome após o modal abrir
+    setTimeout(() => {
+        document.getElementById('jogadorNome').value = nomeConvidado.trim();
+        document.getElementById('jogadorNome').focus();
+        // Guardar o nome do convidado para uso posterior na promoção
+        window.promotingGuestName = nomeConvidado.trim();
+    }, 100);
+}
+
+// Função para substituir convidado por jogador oficial em todo o histórico
+function substituirConvidadoPorJogador(nomeConvidado, novoJogadorId) {
+    const nomeNormalizado = nomeConvidado.trim().toLowerCase();
+    let substituicoes = 0;
+
+    // Função auxiliar para verificar se um nome de convidado corresponde
+    const isMatch = (nome) => nome && nome.trim().toLowerCase() === nomeNormalizado;
+
+    // 1. Partidas regulares - timeAGuests e timeBGuests
+    appState.partidas.forEach(p => {
+        // timeAGuests
+        (p.timeAGuests || []).forEach(g => {
+            if (isMatch(g.nome)) {
+                g.nome = nomeConvidado.trim(); // Manter nome original para referência
+                g.jogadorId = novoJogadorId;
+                g.promovido = true;
+                substituicoes++;
+            }
+        });
+        // timeBGuests
+        (p.timeBGuests || []).forEach(g => {
+            if (isMatch(g.nome)) {
+                g.nome = nomeConvidado.trim();
+                g.jogadorId = novoJogadorId;
+                g.promovido = true;
+                substituicoes++;
+            }
+        });
+        // Também atualizar na súmula se houver referências
+        if (p.sumula?.convidados) {
+            p.sumula.convidados.forEach(c => {
+                if (isMatch(c.nome)) {
+                    c.jogadorId = novoJogadorId;
+                    c.promovido = true;
+                }
+            });
+        }
+    });
+
+    // 2. Partidas Solteiro x Casado - timeSolteirosGuests e timeCasadosGuests
+    appState.partidasSxC.forEach(p => {
+        (p.timeSolteirosGuests || []).forEach(g => {
+            if (isMatch(g.nome)) {
+                g.nome = nomeConvidado.trim();
+                g.jogadorId = novoJogadorId;
+                g.promovido = true;
+                substituicoes++;
+            }
+        });
+        (p.timeCasadosGuests || []).forEach(g => {
+            if (isMatch(g.nome)) {
+                g.nome = nomeConvidado.trim();
+                g.jogadorId = novoJogadorId;
+                g.promovido = true;
+                substituicoes++;
+            }
+        });
+    });
+
+    return substituicoes;
+}
+
 function createPlayerCard(jogador) {
     const avatar = jogador.foto
         ? `<img src="${jogador.foto}" alt="${jogador.nome}">`
@@ -1409,9 +1839,10 @@ function saveJogador(e) {
         return;
     }
 
-    // Verificar nome único
+    // Verificar nome único (case-insensitive e ignorando espaços nas pontas)
+    const nomeNormalizado = nome.toLowerCase();
     const existing = appState.jogadores.find(j =>
-        j.nome.toLowerCase() === nome.toLowerCase() && j.id !== appState.editingJogadorId
+        j.nome.trim().toLowerCase() === nomeNormalizado && j.id !== appState.editingJogadorId
     );
     if (existing) {
         showToast('Este nome já está em uso', 'error');
@@ -1419,32 +1850,50 @@ function saveJogador(e) {
     }
 
     const processSave = (fotoBase64) => {
+        const isEditing = !!appState.editingJogadorId;
+        const jogadorId = appState.editingJogadorId || generateId();
+
         const jogadorData = {
-            id: appState.editingJogadorId || generateId(),
+            id: jogadorId,
             nome,
             posicao,
             foto: fotoBase64 || null,
-            ativo: appState.editingJogadorId
+            ativo: isEditing
                 ? (appState.jogadores.find(j => j.id === appState.editingJogadorId)?.ativo ?? true)
                 : true, // default true para novos jogadores
-            createdAt: appState.editingJogadorId
+            createdAt: isEditing
                 ? appState.jogadores.find(j => j.id === appState.editingJogadorId)?.createdAt
                 : new Date().toISOString()
         };
 
-        if (appState.editingJogadorId) {
+        // Verificar se estamos promovendo um convidado
+        const promotingGuest = window.promotingGuestName;
+
+        if (isEditing) {
             const idx = appState.jogadores.findIndex(j => j.id === appState.editingJogadorId);
             if (idx >= 0) appState.jogadores[idx] = jogadorData;
             showToast('Jogador atualizado com sucesso!', 'success');
         } else {
             appState.jogadores.push(jogadorData);
             showToast('Jogador cadastrado com sucesso!', 'success');
+
+            // Se estava promovendo um convidado, substituir no histórico
+            if (promotingGuest) {
+                const substituicoes = substituirConvidadoPorJogador(promotingGuest, jogadorId);
+                if (substituicoes > 0) {
+                    showToast(`${substituicoes} ocorrência(s) do convidado "${promotingGuest}" foram vinculadas ao novo jogador!`, 'success');
+                }
+            }
         }
+
+        // Limpar estado de promoção
+        delete window.promotingGuestName;
 
         markUnsavedChanges();
         saveData();
         closeJogadorModal();
         renderJogadores();
+        renderConvidados(); // Atualizar lista de convidados
         updateDashboard();
         renderClassificacao();
         renderPremiacao();
